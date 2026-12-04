@@ -1,56 +1,110 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campustown Home Sales</title><link rel="icon" href="data:,">
-<style>
-:root { color-scheme: light dark; } body { max-width: 68rem; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.5 system-ui,sans-serif; }
-.chart { display:grid; gap:.5rem; margin:2rem 0; } .row { display:grid; grid-template-columns:10rem 1fr 7rem; gap:.75rem; align-items:center; }
-.track { height:1rem; background:#8883; } .track i { display:block; height:100%; background:#2c6b62; } strong, td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
-table { width:100%; border-collapse:collapse; } th,td { padding:.5rem; border-bottom:1px solid #8886; text-align:left; } th:last-child {text-align:right}
-@media(max-width:38rem) { .row {grid-template-columns:7rem 1fr 6rem;gap:.35rem;font-size:.85rem} }
-</style></head><body><main><h1>Median home sale prices in college towns</h1>
-<p>City medians for completed sales of $1,000 or more, rounded to whole dollars.</p>
-<div class="chart" role="img" aria-label="Median sale prices by city, lowest to highest">
-<!-- Begin chart rows -->
-<div class="row"><span>Urbana, IL</span><span class="track"><i style="width:25.9%"></i></span><strong>$229,900</strong></div>
-<div class="row"><span>Champaign, IL</span><span class="track"><i style="width:27.0%"></i></span><strong>$240,000</strong></div>
-<div class="row"><span>Lafayette, IN</span><span class="track"><i style="width:29.2%"></i></span><strong>$260,000</strong></div>
-<div class="row"><span>Iowa City, IA</span><span class="track"><i style="width:38.5%"></i></span><strong>$342,000</strong></div>
-<div class="row"><span>Gainesville, FL</span><span class="track"><i style="width:39.4%"></i></span><strong>$350,000</strong></div>
-<div class="row"><span>Athens, GA</span><span class="track"><i style="width:41.6%"></i></span><strong>$370,000</strong></div>
-<div class="row"><span>West Lafayette, IN</span><span class="track"><i style="width:42.7%"></i></span><strong>$379,900</strong></div>
-<div class="row"><span>Savoy, IL</span><span class="track"><i style="width:45.3%"></i></span><strong>$402,700</strong></div>
-<div class="row"><span>Madison, WI</span><span class="track"><i style="width:47.4%"></i></span><strong>$421,000</strong></div>
-<div class="row"><span>State College, PA</span><span class="track"><i style="width:48.4%"></i></span><strong>$430,000</strong></div>
-<div class="row"><span>Newberry, FL</span><span class="track"><i style="width:49.5%"></i></span><strong>$439,995</strong></div>
-<div class="row"><span>Ann Arbor, MI</span><span class="track"><i style="width:64.2%"></i></span><strong>$571,000</strong></div>
-<div class="row"><span>Carrboro, NC</span><span class="track"><i style="width:67.6%"></i></span><strong>$601,250</strong></div>
-<div class="row"><span>Middleton, WI</span><span class="track"><i style="width:68.7%"></i></span><strong>$611,000</strong></div>
-<div class="row"><span>Charlottesville, VA</span><span class="track"><i style="width:69.2%"></i></span><strong>$615,000</strong></div>
-<div class="row"><span>Chapel Hill, NC</span><span class="track"><i style="width:82.7%"></i></span><strong>$735,000</strong></div>
-<div class="row"><span>Pittsboro, NC</span><span class="track"><i style="width:98.6%"></i></span><strong>$876,986</strong></div>
-<div class="row"><span>Davis, CA</span><span class="track"><i style="width:100.0%"></i></span><strong>$889,000</strong></div>
-<!-- End chart rows -->
-</div>
-<h2>Median sale prices by city</h2><table><thead><tr><th>City</th><th>Median sale price</th></tr></thead><tbody>
-<!-- Begin table rows -->
-<tr><td>Urbana, IL</td><td>$229,900</td></tr>
-<tr><td>Champaign, IL</td><td>$240,000</td></tr>
-<tr><td>Lafayette, IN</td><td>$260,000</td></tr>
-<tr><td>Iowa City, IA</td><td>$342,000</td></tr>
-<tr><td>Gainesville, FL</td><td>$350,000</td></tr>
-<tr><td>Athens, GA</td><td>$370,000</td></tr>
-<tr><td>West Lafayette, IN</td><td>$379,900</td></tr>
-<tr><td>Savoy, IL</td><td>$402,700</td></tr>
-<tr><td>Madison, WI</td><td>$421,000</td></tr>
-<tr><td>State College, PA</td><td>$430,000</td></tr>
-<tr><td>Newberry, FL</td><td>$439,995</td></tr>
-<tr><td>Ann Arbor, MI</td><td>$571,000</td></tr>
-<tr><td>Carrboro, NC</td><td>$601,250</td></tr>
-<tr><td>Middleton, WI</td><td>$611,000</td></tr>
-<tr><td>Charlottesville, VA</td><td>$615,000</td></tr>
-<tr><td>Chapel Hill, NC</td><td>$735,000</td></tr>
-<tr><td>Pittsboro, NC</td><td>$876,986</td></tr>
-<tr><td>Davis, CA</td><td>$889,000</td></tr>
-<!-- End table rows -->
-</tbody></table>
-</main><footer><p>Data: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Housing Analytics</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/site.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+  <script type="module" src="./assets/site.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="course">BDI 475 · College-Town Home Sales</p>
+      <h1>Campus Housing Analytics</h1>
+      <p class="intro">Compare home prices, market speed, property taxes, and sales activity across college towns.</p>
+      <nav aria-label="Jump to a question">
+        <a href="#q1">Q1 · Median prices</a>
+        <a href="#q2">Q2 · Price extremes</a>
+        <a href="#q3">Q3 · City ranks</a>
+        <a href="#q4">Q4 · Price change</a>
+        <a href="#q5">Q5 · Market speed</a>
+        <a href="#q6">Q6 · Property taxes</a>
+        <a href="#q7">Q7 · Bedrooms</a>
+        <a href="#q8">Q8 · Price range</a>
+        <a href="#q9">Q9 · Monthly sales</a>
+        <a href="#q10">Q10 · Campus distance</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="load-status" role="status">Loading the college-town sales dataset…</p>
+    <noscript><p>Enable JavaScript to load the data, calculate answers, and display the charts.</p></noscript>
+    <section class="question" id="q1" aria-labelledby="heading-q1">
+      <h2 id="heading-q1"><span>Q1</span> Which city has the highest median sale price?</h2>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q2" aria-labelledby="heading-q2">
+      <h2 id="heading-q2"><span>Q2</span> Where is the mean furthest above the median?</h2>
+      <p class="method">All recorded prices are included. The gap is (mean − median) ÷ median × 100.</p>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q3" aria-labelledby="heading-q3">
+      <h2 id="heading-q3"><span>Q3</span> How do city rankings change after price filtering?</h2>
+      <p class="method">Rank 1 is the highest mean price. Tied means share a rank and skip the following positions.</p>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q4" aria-labelledby="heading-q4">
+      <h2 id="heading-q4"><span>Q4</span> How did campus-area median prices change from 2024 to 2025?</h2>
+      <p class="method">Change is measured relative to the 2024 median. Years come from the closing date.</p>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q5" aria-labelledby="heading-q5">
+      <h2 id="heading-q5"><span>Q5</span> Which campus markets are fastest and slowest?</h2>
+      <p class="method">Days on market run from listing to contract. Only sales with both dates contribute, and coverage varies by market.</p>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q6" aria-labelledby="heading-q6">
+      <h2 id="heading-q6"><span>Q6</span> Where is the annual property tax burden highest and lowest?</h2>
+      <p class="method">The burden is total annual property tax divided by total sale price for the same sales. Each included tax must be above zero and below 10% of its sale price.</p>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q7" aria-labelledby="heading-q7">
+      <h2 id="heading-q7"><span>Q7</span> Which city has the lowest median price for an exact bedroom count?</h2>
+      <fieldset disabled>
+        <legend>Filter by bedrooms</legend>
+        <label>Exact bedrooms <select id="bedrooms"></select></label>
+      </fieldset>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q8" aria-labelledby="heading-q8">
+      <h2 id="heading-q8"><span>Q8</span> Which city sells fastest within a price range?</h2>
+      <p class="method">Price boundaries are inclusive. Each city's count includes only sales with both dates.</p>
+      <fieldset disabled>
+        <legend>Filter by sale price</legend>
+        <label>Minimum price ($) <input id="minimum" type="number" step="any" required></label>
+        <label>Maximum price ($) <input id="maximum" type="number" step="any" required></label>
+      </fieldset>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q9" aria-labelledby="heading-q9">
+      <h2 id="heading-q9"><span>Q9</span> Which months have the most sales?</h2>
+      <p class="method">Counts use closing dates and include sales at every recorded price. Year totals reflect the dataset through its March 2026 collection.</p>
+      <fieldset disabled>
+        <legend>Filter by city and year</legend>
+        <label>City <select id="city"></select></label>
+        <label>Sale year <select id="year"></select></label>
+      </fieldset>
+      <div class="results"></div>
+    </section>
+    <section class="question" id="q10" aria-labelledby="heading-q10">
+      <h2 id="heading-q10"><span>Q10</span> How close to campus are homes that meet your budget?</h2>
+      <p class="method">Distance is measured in straight-line miles. The budget and minimum bedroom count are inclusive.</p>
+      <fieldset disabled>
+        <legend>Filter by campus, budget, and bedrooms</legend>
+        <label>Campus area <select id="campus"></select></label>
+        <label>Maximum budget ($) <input id="budget" type="number" step="any" required></label>
+        <label>Minimum bedrooms <select id="minimumBedrooms"></select></label>
+      </fieldset>
+      <div class="results"></div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
+    <a href="./docs/data_description_sheet.md">Dataset documentation</a>
+  </footer>
+</body>
+</html>
