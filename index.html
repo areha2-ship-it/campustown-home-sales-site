@@ -5,18 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Campus Housing Analytics</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.css">
   <link rel="stylesheet" href="./assets/site.css">
+  <link rel="stylesheet" href="./assets/explore.css">
   <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.js"></script>
   <script type="module" src="./assets/site.js"></script>
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <p class="course">BDI 475 · College-Town Home Sales</p>
+      <div class="hero-tools">
+        <p class="course">BDI 475 · College-Town Home Sales</p>
+        <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+      </div>
       <h1>Campus Housing Analytics</h1>
       <p class="intro">Compare home prices, market speed, property taxes, and sales activity across college towns.</p>
-      <nav aria-label="Jump to a question">
+      <nav aria-label="Jump to a section">
         <a href="#q1">Q1 · Median prices</a>
         <a href="#q2">Q2 · Price extremes</a>
         <a href="#q3">Q3 · City ranks</a>
@@ -27,6 +36,8 @@
         <a href="#q8">Q8 · Price range</a>
         <a href="#q9">Q9 · Monthly sales</a>
         <a href="#q10">Q10 · Campus distance</a>
+        <a href="#explore">Explore</a>
+        <a href="#data-methods">Data and Methods</a>
       </nav>
     </div>
   </header>
@@ -100,6 +111,110 @@
         <label>Minimum bedrooms <select id="minimumBedrooms"></select></label>
       </fieldset>
       <div class="results"></div>
+    </section>
+    <section class="question" id="explore" aria-labelledby="heading-explore">
+      <h2 id="heading-explore">Explore home sales</h2>
+      <p class="method">Filter the sales below. The ten questions above keep their own settings.</p>
+      <fieldset id="explore-filters" disabled>
+        <legend>Explore filters</legend>
+        <div class="filter-grid">
+          <label>Campus area <select id="explore-campus"></select></label>
+          <label>City <select id="explore-city"></select></label>
+          <label>Sale year <select id="explore-year"></select></label>
+          <label>Exact bedrooms <select id="explore-beds"></select></label>
+          <label>Minimum sale price ($) <input id="explore-min-price" type="number" step="any" placeholder="10,000"></label>
+          <label>Maximum sale price ($) <input id="explore-max-price" type="number" step="any" placeholder="5,000,000"></label>
+          <label>Garage <select id="explore-garage"></select></label>
+          <label>Basement <select id="explore-basement"></select></label>
+          <label>Fireplace <select id="explore-fireplace"></select></label>
+        </div>
+        <div class="distance-filter" role="group" aria-labelledby="distance-title">
+          <h3 id="distance-title">Distance to campus (miles)</h3>
+          <div id="explore-distance-slider"></div>
+          <div class="distance-inputs">
+            <label>Minimum miles <input id="explore-min-distance" type="number" step="any"></label>
+            <label>Maximum miles <input id="explore-max-distance" type="number" step="any"></label>
+          </div>
+        </div>
+        <div class="explore-actions">
+          <button id="explore-reset" type="button">Reset Filters</button>
+          <button id="copy-link" type="button" class="primary">Copy Link</button>
+          <p id="copy-feedback" role="status"></p>
+          <label id="copy-fallback" hidden>Shareable URL <input id="copy-url" type="url" readonly></label>
+        </div>
+      </fieldset>
+      <p class="method" id="explore-feedback" role="status"></p>
+      <dl class="key-numbers" aria-label="Filtered sales statistics">
+        <div><dt>Median sale price</dt><dd id="explore-stat-price">Not available</dd></div>
+        <div><dt>Sales</dt><dd id="explore-stat-count">Not available</dd></div>
+        <div><dt>Median days on market</dt><dd id="explore-stat-days">Not available</dd></div>
+        <div><dt>Median distance to campus</dt><dd id="explore-stat-distance">Not available</dd></div>
+      </dl>
+      <div class="explore-overview">
+        <section aria-labelledby="explore-map-title">
+          <h3 id="explore-map-title">Filter by city on the map</h3>
+          <p class="method" id="map-selection">All cities</p>
+          <div id="explore-map" aria-label="Map of college-town sales cities"></div>
+          <p class="method" id="map-status" role="status"></p>
+        </section>
+        <section aria-labelledby="explore-chart-title">
+          <h3 id="explore-chart-title">Filtered sales by closing year</h3>
+          <p class="method" id="explore-chart-caption"></p>
+          <div class="chart"><canvas id="explore-year-chart" role="img" aria-label="Filtered sales counts by closing year"></canvas></div>
+        </section>
+      </div>
+      <section class="explore-block" aria-labelledby="comparison-title">
+        <h3 id="comparison-title">Compare two places</h3>
+        <p class="method">Each place uses the current year, bedroom, price, distance, and home-feature filters. Choose its city or campus area below.</p>
+        <fieldset id="comparison-controls" disabled>
+          <legend>Comparison settings</legend>
+          <label>Place A <select id="compare-left"></select></label>
+          <label>Place B <select id="compare-right"></select></label>
+          <label>Chart metric <select id="compare-metric"></select></label>
+        </fieldset>
+        <table id="compare-table">
+          <thead><tr><th scope="col">Metric</th><th scope="col" id="compare-name-left">Place A</th><th scope="col" id="compare-name-right">Place B</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="chart comparison-chart"><canvas id="compare-chart" role="img" aria-label="Comparison of two selected places"></canvas></div>
+      </section>
+      <section class="explore-block" aria-labelledby="sales-title">
+        <h3 id="sales-title">Matching sales</h3>
+        <div class="sales-sort-mobile">
+          <label>Sort by <select id="mobile-sort"></select></label>
+          <button type="button" id="mobile-direction">Descending ↓</button>
+        </div>
+        <div class="sales-pagination" aria-label="Results pages">
+          <button id="previous-sales" type="button" disabled>Previous</button>
+          <p id="sales-page" role="status"></p>
+          <button id="next-sales" type="button" disabled>Next</button>
+        </div>
+        <table id="sales-table" role="table" aria-labelledby="sales-title">
+          <thead role="rowgroup"><tr role="row"></tr></thead>
+          <tbody role="rowgroup"></tbody>
+        </table>
+      </section>
+    </section>
+    <section class="question methods-card" id="data-methods" aria-labelledby="heading-methods">
+      <h2 id="heading-methods">Data and Methods</h2>
+      <dl>
+        <dt>Dataset source</dt>
+        <dd>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026 from public property listings. <a href="./docs/data_description_sheet.md">Dataset documentation</a></dd>
+        <dt>Sale price scope and exceptions</dt>
+        <dd>Explore and the standard analyses include sale prices from $10,000 to $5,000,000, inclusive. Q2 uses all recorded sale prices. Q3 compares a ranking using all recorded prices with one using the valid range. Q9 counts every sale with a closing date at any recorded price.</dd>
+        <dt>Days on market and sale dates</dt>
+        <dd>Days on market are calendar days from the listing date to the contract date. Both dates are required. The closing date determines the sale year and month.</dd>
+        <dt>Missing values</dt>
+        <dd>Medians use recorded values. A missing numeric value or date appears as Not available in Explore. Garage, basement, and fireplace use Yes for 1, No for 0, and Unknown for a blank. A distance filter with narrowed boundaries requires a recorded distance.</dd>
+        <dt>City and campus groups</dt>
+        <dd>A city is grouped with its state. A campus area uses the university assigned by the dataset. Each map marker uses the median latitude and longitude of sales in its city.</dd>
+        <dt>Property tax burden</dt>
+        <dd>Q6 divides total annual property tax by total sale price for eligible sales. Every included property has a valid sale price and a tax amount above zero and strictly below 10% of its sale price.</dd>
+        <dt>Sale identifiers</dt>
+        <dd>Each completed sale is keyed by its listing ID. A street address can be shared by separate units or appear in multiple sales.</dd>
+        <dt>Distance to campus</dt>
+        <dd>Distance is measured in straight-line miles to the campus landmark used by the dataset.</dd>
+      </dl>
     </section>
   </main>
   <footer class="wrap">

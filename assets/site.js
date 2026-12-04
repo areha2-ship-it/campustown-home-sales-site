@@ -1,10 +1,13 @@
 import { analyze, defaults, extreme, maxPrice, minPrice, parseSales } from "./analytics.js";
+import { setupExplore } from "./explore.js";
+import { restoreQuestionSettings } from "./query-settings.js";
+import { chartInk, configureChartTheme, gridColor, setupTheme } from "./theme.js";
 
 const teal = "#087b73";
 const navy = "#142c42";
 const mutedBar = "#7895a7";
 const negative = "#a14046";
-const missing = "—";
+const missing = "Not available";
 const whole = new Intl.NumberFormat("en-US");
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const wholeDollars = new Intl.NumberFormat("en-US", {
@@ -122,7 +125,7 @@ function barChart(label, labels, datasets, format, axisTitle, options = {}) {
     title: { display: true, text: axisTitle },
     ticks: { callback: tickFormat, ...(discrete && { precision: 0 }) },
     grid: {
-      color: context => diverging && context.tick?.value === 0 ? navy : "#e8eeee",
+      color: context => diverging && context.tick?.value === 0 ? chartInk() : gridColor(),
       lineWidth: context => diverging && context.tick?.value === 0 ? 2 : 1,
     },
   };
@@ -411,7 +414,8 @@ function setupFilters(model) {
   setupSelect("campus", model.campuses, defaults.campus);
   setupSelect("minimumBedrooms", model.bedrooms, defaults.minimumBedrooms);
   for (const id of ["minimum", "maximum", "budget"]) byId(id).value = defaults[id];
-  for (const fieldset of document.querySelectorAll("fieldset")) fieldset.disabled = false;
+  restoreQuestionSettings(defaults);
+  for (const fieldset of document.querySelectorAll("main > section[id^='q'] fieldset")) fieldset.disabled = false;
 
   onInputs(["bedrooms"], () => {
     const beds = Number(byId("bedrooms").value);
@@ -484,23 +488,33 @@ function setupFilters(model) {
 
 async function load() {
   const status = byId("load-status");
+  let sales, model;
   try {
     if (!globalThis.Papa || !globalThis.Chart) throw new Error("The chart or CSV library failed to load.");
-    Chart.defaults.color = navy;
+    configureChartTheme();
     Chart.defaults.font.family = "system-ui, sans-serif";
     const response = await fetch("./data/college_town_home_sales.csv");
     if (!response.ok) throw new Error(`CSV request failed with HTTP ${response.status}.`);
     const { data, errors } = Papa.parse(await response.text(), { header: true, skipEmptyLines: "greedy" });
     if (errors.length) throw new Error(errors[0].message);
-    const sales = parseSales(data);
-    const model = analyze(sales);
+    sales = parseSales(data);
+    model = analyze(sales);
     renderFixed(model);
     setupFilters(model);
     status.textContent = `${salesCount(sales.length)} across ${whole.format(model.cities.length)} cities and ${whole.format(model.campuses.length)} campus areas. Unless a question specifies otherwise, analyses include sale prices from ${money(minPrice)} to ${money(maxPrice)}, inclusive.`;
   } catch (error) {
     status.textContent = "The sales dashboard could not load. Refresh the page to try again.";
     console.error(error);
+    return;
+  }
+
+  try {
+    setupExplore(sales, model);
+  } catch (error) {
+    byId("explore-feedback").textContent = "Explore could not load. Refresh the page to try again.";
+    console.error(error);
   }
 }
 
+setupTheme();
 load();

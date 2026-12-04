@@ -94,3 +94,218 @@ Create a pull request for review. Do not merge it into main yet.
 
 - **Agent produced:** A static dashboard with answers, charts, and data tables for Q1–Q10. Added a Python validator, updated the README, and retired the Part 1 generator for the previous page. The five original datasets and Pages workflow were preserved.
 - **Checked or changed:** The agent compared browser chart data and tables against Python, checked both instructor sample results, and tested five filter combinations. The first browser pass caught a campus selector that overflowed the mobile viewport. The agent fixed the sizing and verified fresh loads at 320 px and resizing to 360 px. The agent also checked exact thresholds, ties, missing values, and repeated addresses with fixture data.
+
+## 2026-12-04: Explore and interactive features
+
+- **Asked:**
+
+```text
+The first pull request has been successfully merged into main and the website has deployed correctly on GitHub Pages.
+
+
+
+For Round 2, build the Explore section and implement all ten required interactive features from the BDI 475 final project rubric.
+
+
+
+Start from the latest main branch. Preserve the existing Q1–Q10 calculations, charts, written answers, and individual question controls. Do not modify the original dataset files.
+
+
+
+Add an Explore section after Q10, with a navigation link near the top of the website.
+
+
+
+Implement the following:
+
+
+
+**1. Filters and key numbers**
+
+
+
+Add filters for campus area, city, sale year, exact bedroom count, and minimum and maximum sale price. Include an All option where appropriate and a Reset Filters button.
+
+
+
+Display automatically updating statistics for median sale price, number of sales, median days on market, and median distance to campus.
+
+
+
+Include at least one chart that updates based on these filters.
+
+
+
+**2. Interactive map filter**
+
+
+
+Use Leaflet to display an interactive map of all 18 cities. Calculate marker coordinates using the median latitude and longitude of each city's sales.
+
+
+
+Clicking a city marker must update the city filter, related charts, statistics, and results table. Clearly highlight the selected location. Include proper map attribution and ensure the map works on GitHub Pages.
+
+
+
+**3. Range slider with number inputs**
+
+
+
+Add a distance-to-campus range filter with two draggable handles and separate minimum and maximum numerical inputs.
+
+
+
+Keep the slider and numerical inputs synchronized in both directions. Apply inclusive boundaries and support decimal values.
+
+
+
+**4. Home feature filters**
+
+
+
+Add individual filters for garage, basement, and fireplace.
+
+
+
+Each filter must have four options: Any, Yes, No, and Unknown.
+
+
+
+A value of 1 means Yes, 0 means No, and a blank means Unknown. Never convert missing values into No.
+
+
+
+**5. Shareable filters**
+
+
+
+Store the current Explore filter settings in URL query parameters. Also preserve the individual Q7–Q10 settings in the URL.
+
+
+
+Opening a copied URL must restore the same filter settings and results.
+
+
+
+Include a Copy Link button with clear success or failure feedback.
+
+
+
+**6. Side-by-side comparison**
+
+
+
+Allow visitors to independently select any two cities or campus areas and compare their median sale prices, number of sales, median days on market, and median distance to campus.
+
+
+
+Display the comparison using a clear table and chart. Make it clear which filters apply to the comparison.
+
+
+
+**7. Sortable results table**
+
+
+
+Create a paginated results table showing qualifying home sales with useful columns such as city, campus area, sale price, bedrooms, sale date, days on market, and distance to campus.
+
+
+
+Every relevant column header must support ascending and descending sorting. Use proper sorting icons and indicate the currently sorted column and direction.
+
+
+
+Do not render all 35,442 records simultaneously.
+
+
+
+**8. Responsive layout**
+
+
+
+Ensure the entire website works on desktop, tablet, and mobile devices without horizontal page scrolling.
+
+
+
+Make the filters, map, charts, comparison section, and results table adapt to smaller screens.
+
+
+
+**9. Light and dark modes**
+
+
+
+Implement a visible theme toggle. Save the selected theme locally.
+
+
+
+Ensure all charts, text, controls, tables, tooltips, and the map remain readable in both themes.
+
+
+
+**10. Data and methods section**
+
+
+
+Create a dedicated section explaining:
+
+- Dataset source and citation.
+- The inclusive $10,000 to $5,000,000 price scope.
+- Exceptions for Q2, Q3, and Q9.
+- Days on market calculation.
+- Missing value handling.
+- City and campus area grouping.
+- Property tax filtering.
+- Why listing_id is used instead of street address.
+- Straight-line distance to campus.
+
+**Critical requirements**
+
+- Q1–Q6 must never change when Explore filters change.
+- Q7–Q10 must retain their independent controls and correct calculations.
+- All Explore statistics must be computed from the actual filtered data.
+- Preserve the existing color palette and overall design.
+- Handle empty results and invalid inputs gracefully.
+- Test every required feature in Chromium.
+- Test mobile, tablet, and desktop layouts.
+- Test copying and reopening filtered URLs.
+- Rerun the existing independent numerical validator to ensure Q1–Q10 remain correct.
+- Update README.md and AGENT_LOG.md truthfully.
+
+Before implementing, provide a plan and request approval as required by AGENTS.md.
+
+
+
+After implementation, provide a feature-by-feature testing report and create a new pull request. Do not merge it into main.
+
+
+
+Do not write the two Insights reflections yet. We will complete those separately using actual results and my experience working with the coding agent.
+```
+
+```text
+I approve the Round 2 plan. Proceed with implementing all ten required interactive features.
+
+
+
+Additionally, make sure that:
+
+- Selecting a city on the map does not create conflicting campus and city filters.
+- Reset Filters restores the default Explore settings.
+- Shareable URLs also preserve both side-by-side comparison selections.
+- Missing values are displayed as Unknown or Not Available rather than zero.
+- The map remains functional and readable in both light and dark modes.
+- The results table works on mobile without requiring sideways scrolling.
+- Every interactive feature is tested with actual data and multiple filter combinations.
+- Q1–Q6 remain unchanged regardless of Explore settings.
+
+Rerun the independent Python validator to confirm that the original analytical results remain correct.
+
+
+
+After implementation, provide a detailed testing report for all ten required features, identify any remaining issues, and create a new pull request for review. Do not merge it into main yet.
+```
+
+- **Agent produced:** The Explore filters and statistics, closing-year chart, Leaflet city map, two-place comparison, sortable paginated results, shareable URLs, saved theme, and Data and Methods section. Updated the README and kept the original CSV and deployment workflow.
+- **Checked or changed:** The agent compared several Explore combinations to independent CSV calculations, including all 18 marker positions, summary values, comparison metrics, and result ordering. Chromium checks covered both slider handles, exact boundaries, missing features, copy and reopen, reset, color themes, and layouts from 320 to 1440 px. Early runs caught markers being added before Leaflet had a view and existing chart axes retaining light-mode text after a theme change. The agent corrected both. The existing Python validator matched the merged version, and the Q1–Q10 browser regressions passed.
