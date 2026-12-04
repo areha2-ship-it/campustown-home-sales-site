@@ -1,0 +1,506 @@
+import { analyze, defaults, extreme, maxPrice, minPrice, parseSales } from "./analytics.js";
+
+const teal = "#087b73";
+const navy = "#142c42";
+const mutedBar = "#7895a7";
+const negative = "#a14046";
+const missing = "—";
+const whole = new Intl.NumberFormat("en-US");
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const wholeDollars = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 0,
+});
+const inputDollars = new Intl.NumberFormat("en-US", {
+  style: "currency", currency: "USD", maximumFractionDigits: 20,
+});
+const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const share = new Intl.NumberFormat("en-US", {
+  style: "percent", minimumFractionDigits: 4, maximumFractionDigits: 4,
+});
+const signedShare = new Intl.NumberFormat("en-US", {
+  style: "percent", signDisplay: "exceptZero", minimumFractionDigits: 4, maximumFractionDigits: 4,
+});
+const axisShare = new Intl.NumberFormat("en-US", {
+  style: "percent", maximumFractionDigits: 2,
+});
+const months = Array.from({ length: 12 }, (_, index) =>
+  new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" })
+    .format(Date.UTC(2025, index, 1)));
+const list = new Intl.ListFormat("en-US");
+const money = value => Number.isInteger(value) ? wholeDollars.format(value) : dollars.format(value);
+const inputMoney = value => Number.isInteger(value) ? wholeDollars.format(value) : inputDollars.format(value);
+const percent = value => share.format(value / 100);
+const changePercent = value => signedShare.format(value / 100);
+const days = value => `${decimal.format(value)} ${value === 1 ? "day" : "days"}`;
+const miles = value => `${decimal.format(value)} ${value === 1 ? "mile" : "miles"}`;
+const salesCount = value => `${whole.format(value)} ${value === 1 ? "sale" : "sales"}`;
+const names = rows => list.format(rows.map(row => row.name));
+const nameSet = rows => new Set(rows.map(row => row.name));
+const withValue = (rows, key, format) => `${names(rows)} (${format(rows[0][key])})`;
+const valueText = (value, format) => value === null ? missing : format(value);
+const byId = id => document.getElementById(id);
+const charts = new Map();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function makeTable(headings, rows, highlights = new Set()) {
+  const wrapper = element("div", undefined, "table-wrap");
+  const table = element("table");
+  const header = table.createTHead().insertRow();
+  for (const heading of headings) {
+    const cell = element("th", heading);
+    cell.scope = "col";
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const [label, ...values] of rows) {
+    const row = body.insertRow();
+    if (highlights.has(label)) row.className = "highlight";
+    const caption = element("th", label);
+    caption.scope = "row";
+    row.append(caption);
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  wrapper.append(table);
+  return wrapper;
+}
+
+function render(section, answer, chart, table, extra) {
+  const results = byId(section).querySelector(".results");
+  const detailsOpen = results.querySelector("details")?.open ?? false;
+  charts.get(section)?.destroy();
+  charts.delete(section);
+  const lead = results.querySelector(".answer") ?? element("p", undefined, "answer");
+  lead.setAttribute("role", "status");
+  if (!lead.parentElement) results.append(lead);
+  lead.textContent = answer;
+  while (lead.nextSibling) lead.nextSibling.remove();
+
+  if (chart) {
+    const box = element("div", undefined, "chart");
+    if (chart.height) box.style.setProperty("--chart-height", `${chart.height}px`);
+    const canvas = element("canvas");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", chart.label);
+    box.append(canvas);
+    results.append(box);
+    charts.set(section, new Chart(canvas, chart.config));
+  }
+  if (table) {
+    const details = element("details");
+    details.open = detailsOpen;
+    details.append(element("summary", "View data table"), table);
+    results.append(details);
+  }
+  if (extra) results.append(extra);
+}
+
+function wrappedLabel(label) {
+  if (label.length <= 26) return label;
+  const words = label.split(" ");
+  const lines = [words.shift()];
+  for (const word of words) {
+    const last = lines.length - 1;
+    if (lines[last].length + 1 + word.length > 26) lines.push(word);
+    else lines[last] += ` ${word}`;
+  }
+  return lines;
+}
+
+function barChart(label, labels, datasets, format, axisTitle, options = {}) {
+  const {
+    horizontal = true, stackedLabels = false, discrete = false,
+    legend = false, diverging = false, tickFormat = format,
+  } = options;
+  const valueAxis = {
+    beginAtZero: true,
+    title: { display: true, text: axisTitle },
+    ticks: { callback: tickFormat, ...(discrete && { precision: 0 }) },
+    grid: {
+      color: context => diverging && context.tick?.value === 0 ? navy : "#e8eeee",
+      lineWidth: context => diverging && context.tick?.value === 0 ? 2 : 1,
+    },
+  };
+  const categoryAxis = {
+    grid: { display: false },
+    ticks: {
+      autoSkip: !horizontal,
+      callback(index) {
+        const text = this.getLabelForValue(index);
+        return stackedLabels ? wrappedLabel(text) : text;
+      },
+    },
+  };
+  return {
+    label,
+    height: horizontal ? labels.length * (stackedLabels ? 45 : 29) + 75 : undefined,
+    config: {
+      type: "bar",
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        indexAxis: horizontal ? "y" : "x",
+        plugins: {
+          legend: { display: legend },
+          tooltip: {
+            callbacks: {
+              label: ({ dataset, raw }) => `${dataset.label}: ${format(raw)}`,
+            },
+          },
+        },
+        scales: horizontal ? { x: valueAxis, y: categoryAxis } : { x: categoryAxis, y: valueAxis },
+      },
+    },
+  };
+}
+
+function metricChart(label, rows, key, axis, format, highlights, options = {}) {
+  return barChart(label, rows.map(row => row.name), [{
+    label: axis,
+    data: rows.map(row => row[key]),
+    backgroundColor: rows.map(row => {
+      if (highlights.has(row.name)) return teal;
+      return options.diverging && row[key] < 0 ? negative : mutedBar;
+    }),
+  }], format, axis, options);
+}
+
+function sortBy(rows, key, direction = 1) {
+  return [...rows].sort((a, b) => {
+    if (a[key] === null) return Number(b[key] !== null);
+    if (b[key] === null) return -1;
+    return direction * (a[key] - b[key]) || a.name.localeCompare(b.name);
+  });
+}
+
+function medianTable(rows, label, metric, format, highlight) {
+  return makeTable([label, metric, "Sales used"], rows.map(row => [
+    row.name, valueText(row.median, format), whole.format(row.count),
+  ]), highlight);
+}
+
+function priceExtremes(model, winners) {
+  const extra = element("div");
+  for (const winner of winners) {
+    const outliers = model.extremes[winner.name];
+    const high = outliers.filter(row => row.price > maxPrice);
+    const low = outliers.filter(row => row.price < minPrice);
+    extra.append(element("h3", `Recorded price extremes in ${winner.name}`));
+    extra.append(element("p", [
+      `The recorded prices include ${salesCount(high.length)} above ${money(maxPrice)} and ${salesCount(low.length)} below ${money(minPrice)}.`,
+      high.length ? `The highest is ${money(high[0].price)}.` : "",
+      winner.filteredGap === null ? "" :
+        `Within the valid range, the mean is ${money(winner.filteredMean)} and the gap is ${percent(winner.filteredGap)}.`,
+    ].filter(Boolean).join(" ")));
+    if (outliers.length) extra.append(makeTable(["Listing ID", "Sale date", "Recorded sale price"], outliers.map(row => [
+      row.id, row.saleDate ?? missing, money(row.price),
+    ])));
+  }
+  return extra;
+}
+
+function rankChart(rows) {
+  const data = rows.map(row => {
+    const moved = row.movement !== null && row.movement !== 0;
+    return {
+      label: row.name,
+      data: [row.rawRank, row.validRank],
+      borderColor: moved ? teal : "#a7b7c2",
+      backgroundColor: moved ? teal : "#a7b7c2",
+      borderWidth: moved ? 2.5 : 1,
+      pointRadius: moved ? 4 : 2,
+      order: moved ? 0 : 1,
+    };
+  });
+  return {
+    label: "Slope chart of city rankings before and after the valid-price rule. Teal lines indicate a change in rank.",
+    height: 460,
+    config: {
+      type: "line",
+      data: { labels: ["All prices", "Valid prices"], datasets: data },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { intersect: false, mode: "nearest" },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { offset: true },
+          y: { min: 1, max: rows.length, reverse: true, ticks: { precision: 0 },
+            title: { display: true, text: "City rank" } },
+        },
+      },
+    },
+  };
+}
+
+function taxChart(rows, highlights) {
+  const labels = rows.map(row => row.name);
+  return {
+    label: "Dot plot of annual property tax burden by campus",
+    height: labels.length * 45 + 75,
+    config: {
+      type: "scatter",
+      data: {
+        labels,
+        datasets: [{
+          data: rows.map((row, index) => ({ x: row.burden, y: index })),
+          pointBackgroundColor: rows.map(row => highlights.has(row.name) ? teal : mutedBar),
+          pointRadius: rows.map(row => highlights.has(row.name) ? 7 : 5),
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            label: context => `${labels[context.dataIndex]}: ${percent(context.raw.x)}`,
+          } },
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: { callback: value => axisShare.format(value / 100) },
+            title: { display: true, text: "Annual tax burden" } },
+          y: {
+            type: "category", reverse: true, offset: true,
+            ticks: {
+              autoSkip: false,
+              callback(index) { return wrappedLabel(this.getLabelForValue(index)); },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+function renderFixed(model) {
+  const q1 = sortBy(model.q1, "median", -1);
+  const topPrice = extreme(q1, "median");
+  const topPriceNames = nameSet(topPrice);
+  render("q1", topPrice.length ? `Highest median sale price — ${withValue(topPrice, "median", money)}.` : "No valid sale prices were found.",
+    metricChart("Horizontal bars of median sale price by city", q1, "median", "Median sale price", money, topPriceNames),
+    medianTable(q1, "City", "Median sale price", money, topPriceNames));
+
+  const q2 = sortBy(model.q2, "gap", -1);
+  const topGap = extreme(q2, "gap");
+  const topGapNames = nameSet(topGap);
+  const measures = [["Mean", "mean", navy], ["Median", "median", mutedBar]];
+  const q2Chart = barChart("Grouped bars of mean and median sale price by city", q2.map(row => row.name),
+    measures.map(([label, key, color]) => ({
+      label,
+      data: q2.map(row => row[key]),
+      backgroundColor: color,
+      borderColor: teal,
+      borderWidth: q2.map(row => topGapNames.has(row.name) ? 3 : 0),
+      borderSkipped: false,
+    })), money, "Sale price", { legend: true });
+  render("q2", topGap.length ? `Largest percentage gap — ${list.format(topGap.map(row =>
+    `${row.name}, where the mean of ${money(row.mean)} is ${percent(row.gap)} above the median of ${money(row.median)}`))}.`
+    : "No city has enough price data to calculate the gap.", q2Chart,
+  makeTable(["City", "Mean", "Median", "Gap", "Sales used"], q2.map(row => [
+    row.name, valueText(row.mean, money), valueText(row.median, money), valueText(row.gap, percent), whole.format(row.count),
+  ]), topGapNames), priceExtremes(model, topGap));
+
+  const q3 = sortBy(model.q3, "rawRank");
+  const changes = q3.filter(row => row.movement !== null && row.movement !== 0);
+  const positions = value => `${Math.abs(value)} ${Math.abs(value) === 1 ? "position" : "positions"}`;
+  const movement = value => value === null ? missing : value === 0 ? "No change"
+    : `${value > 0 ? "Up" : "Down"} ${positions(value)}`;
+  render("q3", changes.length ? changes.map(row =>
+    `${row.name} moved ${movement(row.movement).toLowerCase()} (rank ${row.rawRank} to ${row.validRank}).`).join(" ")
+    : "No city changed rank.", rankChart(q3),
+  makeTable(["City", "All prices mean", "All prices rank", "Valid prices mean", "Valid prices rank", "Movement"],
+    q3.map(row => [row.name, valueText(row.mean, money), row.rawRank ?? missing, valueText(row.filteredMean, money),
+      row.validRank ?? missing, movement(row.movement)]), nameSet(changes)));
+
+  const q4 = sortBy(model.q4, "change", -1);
+  const increases = extreme(q4.filter(row => row.change > 0), "change");
+  const decreases = q4.filter(row => row.change < 0);
+  const topChange = nameSet(increases);
+  render("q4", [
+    increases.length ? `Largest increase — ${withValue(increases, "change", changePercent)}.` : "No campus area recorded an increase.",
+    decreases.length ? `Decreases — ${list.format(decreases.map(row => `${row.name} (${changePercent(row.change)})`))}.`
+      : "No campus area recorded a decrease.",
+  ].join(" "),
+  metricChart("Diverging bars of percentage change in median sale price", q4, "change", "Median price change",
+    changePercent, topChange,
+    { stackedLabels: true, diverging: true, tickFormat: value => axisShare.format(value / 100) }),
+  makeTable(["Campus area", "2024 median", "2025 median", "Change"], q4.map(row => [
+    row.name, valueText(row.prior, money), valueText(row.later, money), valueText(row.change, changePercent),
+  ]), nameSet([...increases, ...decreases])));
+
+  const q5 = sortBy(model.q5, "median");
+  const fastest = extreme(q5, "median", "min");
+  const slowest = extreme(q5, "median");
+  const speedNames = nameSet([...fastest, ...slowest]);
+  render("q5", fastest.length ? `Fastest — ${withValue(fastest, "median", days)}. Slowest — ${withValue(slowest, "median", days)}.`
+    : "No valid sales have both a listing date and a contract date.",
+  metricChart("Horizontal bars of median days on market by campus", q5, "median", "Median days on market", decimal.format,
+    speedNames, { stackedLabels: true }),
+  medianTable(q5, "Campus area", "Median days on market", days, speedNames));
+
+  const q6 = sortBy(model.q6, "burden", -1);
+  const highest = extreme(q6, "burden");
+  const lowest = extreme(q6, "burden", "min");
+  const burdenNames = nameSet([...highest, ...lowest]);
+  render("q6", highest.length ? `Highest burden — ${withValue(highest, "burden", percent)}. Lowest burden — ${withValue(lowest, "burden", percent)}.`
+    : "No sales meet the price and tax requirements.",
+  taxChart(q6, burdenNames),
+  makeTable(["Campus area", "Annual taxes", "Sale prices", "Burden", "Sales used"], q6.map(row => [
+    row.name, money(row.totalTax), money(row.totalPrice), valueText(row.burden, percent), whole.format(row.count),
+  ]), burdenNames));
+}
+
+function setupSelect(id, options, selected) {
+  const select = byId(id);
+  for (const value of options) select.add(new Option(value, value));
+  if (options.includes(selected)) select.value = selected;
+}
+
+function onInputs(ids, update) {
+  for (const id of ids) byId(id).addEventListener("input", update);
+  update();
+}
+
+function renderCityFilter(id, rows, key, format, axis, describe, empty) {
+  const ordered = sortBy(rows, key);
+  const winners = extreme(ordered, key, "min");
+  const highlights = nameSet(winners);
+  render(id, winners.length ? describe(winners) : empty,
+    metricChart(`Horizontal bars of ${axis.toLowerCase()} by city`, ordered, key, axis, format, highlights,
+      { tickFormat: format === days ? decimal.format : format }),
+    medianTable(ordered, "City", axis, format, highlights));
+}
+
+function monthlyChart(rows, peaks) {
+  return {
+    label: "Line chart of sales from January through December",
+    config: {
+      type: "line",
+      data: {
+        labels: months.map(month => month.slice(0, 3)),
+        datasets: [{
+          data: rows.map(row => row.count), borderColor: navy,
+          pointRadius: rows.map(row => peaks.has(row.name) ? 6 : 3),
+          pointBackgroundColor: rows.map(row => peaks.has(row.name) ? teal : navy),
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: {
+            title: items => months[items[0].dataIndex],
+            label: context => salesCount(context.raw),
+          } },
+        },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 },
+          title: { display: true, text: "Sales" } } },
+      },
+    },
+  };
+}
+
+function setupFilters(model) {
+  setupSelect("bedrooms", model.bedrooms, defaults.bedrooms);
+  setupSelect("city", model.cities, defaults.city);
+  setupSelect("year", model.years, defaults.year);
+  setupSelect("campus", model.campuses, defaults.campus);
+  setupSelect("minimumBedrooms", model.bedrooms, defaults.minimumBedrooms);
+  for (const id of ["minimum", "maximum", "budget"]) byId(id).value = defaults[id];
+  for (const fieldset of document.querySelectorAll("fieldset")) fieldset.disabled = false;
+
+  onInputs(["bedrooms"], () => {
+    const beds = Number(byId("bedrooms").value);
+    renderCityFilter("q7", model.byBedrooms(beds), "median", money, "Median sale price",
+      winners => `Lowest median for ${beds}-bedroom homes — ${list.format(winners.map(row =>
+        `${row.name} (${money(row.median)} across ${salesCount(row.count)})`))}.`,
+      `No valid sales have exactly ${beds} bedrooms.`);
+  });
+
+  onInputs(["minimum", "maximum"], () => {
+    const minimum = byId("minimum").valueAsNumber;
+    const maximum = byId("maximum").valueAsNumber;
+    if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum > maximum) {
+      render("q8", "Enter both prices, with the minimum less than or equal to the maximum.");
+      return;
+    }
+    const priceRange = minimum === maximum
+      ? `at ${inputMoney(minimum)}`
+      : `from ${inputMoney(minimum)} to ${inputMoney(maximum)}`;
+    renderCityFilter("q8", model.byPriceRange(minimum, maximum), "median", days, "Median days on market",
+      winners => `Shortest median ${priceRange} — ${list.format(winners.map(row =>
+        `${row.name} (${days(row.median)} across ${salesCount(row.count)})`))}.`,
+      "No sales in this price range meet the valid-price and date requirements.");
+  });
+
+  onInputs(["city", "year"], () => {
+    const city = byId("city").value;
+    const year = Number(byId("year").value);
+    const rows = model.bySaleMonth(city, year).map((count, index) => ({ name: months[index], count }));
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
+    const peaks = total ? extreme(rows, "count") : [];
+    const peakNames = nameSet(peaks);
+    render("q9", total ? `${city} recorded ${salesCount(total)} in ${year}. Peak ${peaks.length === 1 ? "month" : "months"} — ${names(peaks)} (${salesCount(peaks[0].count)}${peaks.length > 1 ? " each" : ""}).`
+      : `${city} recorded zero sales with a closing date in ${year}.`, monthlyChart(rows, peakNames),
+    makeTable(["Month", "Sales"], rows.map(row => [row.name, whole.format(row.count)]), peakNames));
+  });
+
+  onInputs(["campus", "budget", "minimumBedrooms"], () => {
+    const campus = byId("campus").value;
+    const budget = byId("budget").valueAsNumber;
+    const beds = Number(byId("minimumBedrooms").value);
+    if (!Number.isFinite(budget)) {
+      render("q10", "Enter a maximum budget to see qualifying sales.");
+      return;
+    }
+    const result = model.byDistance(campus, budget, beds);
+    const budgetLabel = inputMoney(budget);
+    let answer;
+    if (!result.count) {
+      answer = `No qualifying sales near ${campus} for a budget of ${budgetLabel} and at least ${beds} bedrooms.`;
+    } else if (!result.measured) {
+      answer = `${salesCount(result.count)} qualify. Distance is missing for all of them.`;
+    } else {
+      const measured = result.measured === result.count ? "" : ` ${salesCount(result.measured)} have a recorded distance.`;
+      answer = `${campus} — median distance of ${miles(result.median)}. ${salesCount(result.count)} qualify at or below ${budgetLabel} with at least ${beds} bedrooms.${measured}`;
+    }
+    const labels = result.bins.map((_, index) => `${index}–<${index + 1}`);
+    const medianBin = result.median === null ? -1 : Math.floor(result.median);
+    const chart = barChart("Histogram of qualifying sales in one-mile campus distance bins", labels, [{
+      label: "Sales", data: result.bins,
+      backgroundColor: labels.map((_, index) => index === medianBin ? teal : mutedBar),
+      categoryPercentage: 1, barPercentage: 1, borderColor: "#fff", borderWidth: 1,
+    }], whole.format, "Sales", { horizontal: false, discrete: true });
+    chart.config.options.scales.x.title = { display: true, text: "Straight-line miles to campus" };
+    render("q10", answer, chart, makeTable(["Miles to campus", "Sales"], labels.map((label, index) => [
+        label, whole.format(result.bins[index]),
+      ]), new Set([labels[medianBin]])));
+  });
+}
+
+async function load() {
+  const status = byId("load-status");
+  try {
+    if (!globalThis.Papa || !globalThis.Chart) throw new Error("The chart or CSV library failed to load.");
+    Chart.defaults.color = navy;
+    Chart.defaults.font.family = "system-ui, sans-serif";
+    const response = await fetch("./data/college_town_home_sales.csv");
+    if (!response.ok) throw new Error(`CSV request failed with HTTP ${response.status}.`);
+    const { data, errors } = Papa.parse(await response.text(), { header: true, skipEmptyLines: "greedy" });
+    if (errors.length) throw new Error(errors[0].message);
+    const sales = parseSales(data);
+    const model = analyze(sales);
+    renderFixed(model);
+    setupFilters(model);
+    status.textContent = `${salesCount(sales.length)} across ${whole.format(model.cities.length)} cities and ${whole.format(model.campuses.length)} campus areas. Unless a question specifies otherwise, analyses include sale prices from ${money(minPrice)} to ${money(maxPrice)}, inclusive.`;
+  } catch (error) {
+    status.textContent = "The sales dashboard could not load. Refresh the page to try again.";
+    console.error(error);
+  }
+}
+
+load();

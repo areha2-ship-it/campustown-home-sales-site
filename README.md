@@ -1,20 +1,29 @@
-# Median Home Sale Prices in College Towns
+# Campus Housing Analytics
 
-## What this site is for
+Campus Housing Analytics is the BDI 475 final-project dashboard for college-town home sales. It answers ten questions about sale prices, market speed, property taxes, monthly sales, and distance to campus.
 
-This website compares median completed home sale prices across 18 college towns.
+[GitHub Pages site](https://areha2-ship-it.github.io/campustown-home-sales-site/)
 
-## Live site
+## Data and methods
 
-[https://areha2-ship-it.github.io/campustown-home-sales-site/](https://areha2-ship-it.github.io/campustown-home-sales-site/)
+The page loads the original CSV in the browser with Papa Parse and renders charts with Chart.js. The GitHub Pages workflow publishes the repository root with no build step. The static Part 1 chart and its generator have been superseded by the browser calculations.
 
-## Data notes
+- Cities are grouped by city and state. Campus areas use the dataset's `university` column. Each sale is keyed by `listing_id`.
+- Valid prices run from $10,000 through $5,000,000, inclusive. Q2 and the first Q3 ranking use all recorded prices. Q9 counts all sales with a closing date.
+- Days on market are calendar days from listing to contract. Both dates must be present. Closing dates determine sale years and months.
+- Q1–Q6 use fixed rules. Q7–Q10 have their own controls. The tables under each chart give the displayed values and highlight ties.
 
-The chart and table group completed sales by city and state and exclude prices below $1,000. Medians are rounded to the nearest dollar, with half dollars rounded up. To regenerate the chart and table from the original CSV, run `python3 scripts/update_median_prices.py` from the repository root.
+[Dataset documentation](docs/data_description_sheet.md)
 
-## Tools we used
+## Calculation validation
 
-ChatGPT/Codex, HTML, CSS, Python, GitHub, and GitHub Pages.
+Run the independent, standard-library Python validator from the repository root. It reads the CSV and prints calculated values for all ten questions as JSON. It also checks the two instructor sample results.
+
+```sh
+python3 scripts/validate_analytics.py
+python3 scripts/validate_analytics.py --bedrooms 2 --minimum 500000 --maximum 500000 \
+  --city "Davis, CA" --year 2025 --campus "Purdue University" --budget 315000 --minimum-bedrooms 4
+```
 
 ## Citation
 
