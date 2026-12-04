@@ -46,3 +46,18 @@ tbody th { font-weight: 500; }
 h3 { font-size: 1rem; margin: 1.2rem 0 .3rem; }
 footer { padding: 0 0 2rem; font-size: .9rem; color: var(--muted); }
 footer a { color: #07655e; }
+
+.reflection { max-width: 72ch; }
+.insight-comparison { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
+.insight-comparison figure, .insight-comparison .table-wrap { min-width: 0; margin: 0; }
+.insight-comparison table { table-layout: fixed; overflow-wrap: anywhere; }
+.insight-comparison th, .insight-comparison td { padding-inline: .4rem; }
+.insight-comparison caption, .insight-comparison figcaption {
+  text-align: left;
+  font-weight: 650;
+  margin-bottom: .4rem;
+}
+.insight-comparison .chart { --chart-height: 14rem; margin-block: .35rem 0; }
+@media (min-width: 54rem) {
+  .insight-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}

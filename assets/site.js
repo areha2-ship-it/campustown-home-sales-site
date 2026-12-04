@@ -207,6 +207,57 @@ function priceExtremes(model, winners) {
   return extra;
 }
 
+function renderAthensInsight(sales, model) {
+  const city = "Athens, GA";
+  const raw = model.q2.find(row => row.name === city);
+  const valid = model.q1.find(row => row.name === city);
+  const ranks = model.q3.find(row => row.name === city);
+  if (!raw?.count || !valid?.count || !ranks) throw new Error("Athens sale prices are unavailable.");
+
+  const prices = sales.filter(row => row.city === city && row.price !== null).map(row => row.price);
+  const values = {
+    rawCount: whole.format(raw.count),
+    validCount: whole.format(valid.count),
+    above: whole.format(prices.filter(price => price > maxPrice).length),
+    below: whole.format(prices.filter(price => price < minPrice).length),
+    minPrice: money(minPrice),
+    maxPrice: money(maxPrice),
+    maximum: money(Math.max(...prices)),
+    rawMean: dollars.format(raw.mean),
+    validMean: dollars.format(raw.filteredMean),
+    rawMedian: money(raw.median),
+    validMedian: money(valid.median),
+    rawGap: percent(raw.gap),
+    validGap: percent(raw.filteredGap),
+    rawRank: whole.format(ranks.rawRank),
+    validRank: whole.format(ranks.validRank),
+  };
+  for (const span of byId("athens-insight").querySelectorAll("[data-athens]")) {
+    span.textContent = values[span.dataset.athens];
+  }
+
+  const groups = ["All recorded prices", "Valid prices only"];
+  const table = makeTable(["Measure", ...groups], [
+    ["Sales", values.rawCount, values.validCount],
+    ["Mean price", values.rawMean, values.validMean],
+    ["Median price", values.rawMedian, values.validMedian],
+    ["Mean-to-median gap", values.rawGap, values.validGap],
+    ["City rank by mean price", values.rawRank, values.validRank],
+  ]);
+  table.querySelector("table").createCaption().textContent = "Athens, Georgia sale price comparison";
+  byId("athens-table").append(table);
+
+  const chart = barChart(
+    "Comparison of Athens mean and median sale prices", ["Mean price", "Median price"], [
+      { label: groups[0], data: [raw.mean, raw.median], backgroundColor: navy },
+      { label: groups[1], data: [raw.filteredMean, valid.median], backgroundColor: teal },
+    ], money, "Sale price", { legend: true },
+  );
+  byId("athens-insight").hidden = false;
+  new Chart(byId("athens-chart"), chart.config);
+  byId("athens-status").hidden = true;
+}
+
 function rankChart(rows) {
   const data = rows.map(row => {
     const moved = row.movement !== null && row.movement !== 0;
@@ -512,6 +563,13 @@ async function load() {
     setupExplore(sales, model);
   } catch (error) {
     byId("explore-feedback").textContent = "Explore could not load. Refresh the page to try again.";
+    console.error(error);
+  }
+
+  try {
+    renderAthensInsight(sales, model);
+  } catch (error) {
+    byId("athens-status").textContent = "The Athens comparison could not load. Refresh the page to try again.";
     console.error(error);
   }
 }

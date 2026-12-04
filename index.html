@@ -37,6 +37,7 @@
         <a href="#q9">Q9 · Monthly sales</a>
         <a href="#q10">Q10 · Campus distance</a>
         <a href="#explore">Explore</a>
+        <a href="#insights">Insights</a>
         <a href="#data-methods">Data and Methods</a>
       </nav>
     </div>
@@ -194,6 +195,37 @@
           <tbody role="rowgroup"></tbody>
         </table>
       </section>
+    </section>
+    <section class="question" id="insights" aria-labelledby="heading-insights">
+      <h2 id="heading-insights">Insights</h2>
+      <article aria-labelledby="heading-data-quality">
+        <h3 id="heading-data-quality">P1. Data Quality</h3>
+        <p id="athens-status" class="method" role="status">Loading the Athens comparison…</p>
+        <div id="athens-insight" hidden>
+          <div class="reflection" id="reflection-data-quality">
+            <p>Athens, Georgia, shows how a few unusual sale prices can affect a comparison across cities. The dataset records <span data-athens="rawCount"></span> Athens sales with a price. Of those, <span data-athens="above"></span> were above <span data-athens="maxPrice"></span> and <span data-athens="below"></span> were below <span data-athens="minPrice"></span>. The largest recorded price was <span data-athens="maximum"></span>. Applying the site’s inclusive price range left <span data-athens="validCount"></span> sales.</p>
+            <p>The mean fell from <span data-athens="rawMean"></span> to <span data-athens="validMean"></span>, while the median stayed at <span data-athens="rawMedian"></span>. The mean adds all the prices and divides by the number of sales, so a single very large price can pull it up even when a few very low prices pull it down. The median is the middle of the sorted prices. Removing a few sales from the two ends left the median unchanged. The gap between the mean and median narrowed from <span data-athens="rawGap"></span> to <span data-athens="validGap"></span>, measured as a share of the median. With the same price rule applied across cities, Athens slipped from rank <span data-athens="rawRank"></span> to rank <span data-athens="validRank"></span> by mean sale price.</p>
+            <p>The filtered figures answer a narrower question about sales within the chosen range. The excluded records could reflect unusual transactions, recording problems, or other circumstances the CSV cannot establish. I would check the underlying sales records before calling any of them errors. Showing both sets of results lets readers see how the price rule affects the comparison.</p>
+          </div>
+          <div class="insight-comparison">
+            <div id="athens-table"></div>
+            <figure>
+              <figcaption>Mean and median sale prices</figcaption>
+              <div class="chart">
+                <canvas id="athens-chart" role="img" aria-label="Bar chart comparing Athens mean and median sale prices before and after filtering"></canvas>
+              </div>
+            </figure>
+          </div>
+        </div>
+      </article>
+      <article class="explore-block" aria-labelledby="heading-coding-agent">
+        <h3 id="heading-coding-agent">P2. Working with a Coding Agent</h3>
+        <div class="reflection" id="reflection-coding-agent">
+          <p>I used ChatGPT Codex Cloud to expand my Part 1 website. I gave the agent detailed instructions based on the grading rubric, reviewed its plans before approving them, and reviewed and merged separate pull requests. The agent used Python to check the website calculations independently, and I checked the results against the instructor’s examples.</p>
+          <p>The agent’s browser tests found content that overflowed on mobile, a Leaflet map that tried to add markers before it had a view, and chart colors that stayed in light mode after switching to dark mode. The second GitHub Pages deployment failed on its first run. I reran the workflow, and it succeeded. I then reviewed the deployed site and tested its interactive features.</p>
+          <p>Working directly in Jupyter with pandas or SQL would give me more control over each step. I could inspect the rows a filter kept, rerun a calculation, and see exactly where a result came from. That approach would take more manual work to turn the analysis into a website with filters and a map. The coding agent helped connect those pieces, but I still had to define the rules, check the results, and review what went live. For a project like this, I would use a notebook to check the numbers and a coding agent to help build the interactive site, then review the changes before merging.</p>
+        </div>
+      </article>
     </section>
     <section class="question methods-card" id="data-methods" aria-labelledby="heading-methods">
       <h2 id="heading-methods">Data and Methods</h2>

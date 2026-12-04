@@ -309,3 +309,106 @@ After implementation, provide a detailed testing report for all ten required fea
 
 - **Agent produced:** The Explore filters and statistics, closing-year chart, Leaflet city map, two-place comparison, sortable paginated results, shareable URLs, saved theme, and Data and Methods section. Updated the README and kept the original CSV and deployment workflow.
 - **Checked or changed:** The agent compared several Explore combinations to independent CSV calculations, including all 18 marker positions, summary values, comparison metrics, and result ordering. Chromium checks covered both slider handles, exact boundaries, missing features, copy and reopen, reset, color themes, and layouts from 320 to 1440 px. Early runs caught markers being added before Leaflet had a view and existing chart axes retaining light-mode text after a theme change. The agent corrected both. The existing Python validator matched the merged version, and the Q1–Q10 browser regressions passed.
+
+## 2026-12-04: Insights reflections
+
+- **Asked:**
+
+```text
+Round 2 has been successfully merged and deployed. I have reviewed the live website.
+
+
+
+For Round 3, add a new section titled "Insights" between the Explore section and Data and Methods. Add an Insights navigation link.
+
+
+
+The assignment requires two reflections, each between 150 and 300 words.
+
+
+
+**P1. Data Quality**
+
+
+
+Discuss extreme sale prices using Athens, Georgia as a case study.
+
+
+
+Independently verify and use the following findings:
+
+- 2,814 sales before price filtering.
+- 2,805 sales after price filtering.
+- Four sales above $5 million and five below $10,000.
+- The largest recorded sale was $81,510,000.
+- Original mean sale price: $491,376.90.
+- Filtered mean sale price: $455,638.72.
+- Median sale price: $370,000.
+- Mean-to-median gap decreased from 32.8046% to 23.1456%.
+- Athens moved from ninth to eleventh in the city rankings.
+
+Explain why extreme values affect the mean more than the median, how the price scope changes the analysis, and why the excluded values should not automatically be described as errors.
+
+
+
+Include a before-and-after comparison table and a chart using calculated data.
+
+
+
+**P2. Working with a Coding Agent**
+
+
+
+Draft a first-person reflection based on the following actual project experiences:
+
+- I used ChatGPT Codex Cloud to expand my existing Part 1 website.
+- I provided detailed instructions based on the grading rubric.
+- I reviewed the agent's implementation plans before approving them.
+- I reviewed and merged separate pull requests.
+- The agent used Python to independently validate website calculations.
+- I checked the results against the instructor's examples.
+- The agent's browser tests discovered mobile overflow, a Leaflet initialization problem, and chart colors that did not properly update in dark mode.
+- The second GitHub Pages deployment initially failed but succeeded after I reran the workflow.
+- I reviewed the deployed website and tested its interactive features.
+
+Compare this workflow with manually performing analysis using pandas or SQL in Jupyter notebooks. Discuss the advantages and disadvantages of both methods.
+
+
+
+Do not invent personal experiences or claim that I personally discovered errors that the agent discovered. Present any statement about my preferred method for my review before finalizing.
+
+
+
+**Implementation requirements**
+
+- Each reflection must contain 150–300 words, excluding headings and tables.
+- Use natural, clear undergraduate-level writing.
+- Match the existing website design.
+- Ensure the new section works in light and dark modes and on mobile devices.
+- Preserve all existing calculations and interactive features.
+- Update README.md and AGENT_LOG.md truthfully.
+- Report the word count of each reflection.
+- Create a separate pull request for review.
+- Do not merge directly into main.
+
+Read AGENTS.md and present your plan before implementing.
+```
+
+```text
+I approve the Round 3 plan. Proceed with implementing both Insights reflections.
+
+Include the proposed preference sentence about using a notebook to verify numerical results and a coding agent to build the interactive website, subject to my final review.
+
+Keep both reflections between 150 and 300 words each. Use clear, natural undergraduate-level writing without unnecessary technical jargon or overly formal language.
+
+Ensure that the data quality reflection includes the calculated comparison table and chart.
+
+Preserve all existing functionality and verify that the Insights section works in both light and dark modes.
+
+Report the exact word count and complete text of both reflections so I can review them before merging.
+
+Create a separate pull request and do not merge it into main yet.
+```
+
+- **Agent produced:** Added Insights after Explore with a link in the navigation. Drafted the Athens data quality reflection and the first-person coding-agent reflection. The Athens prose, table, and chart use values calculated from the original CSV. Included the approved preference sentence for review and updated the README.
+- **Checked or changed:** A separate Python calculation from the CSV verified every requested Athens result. Chromium matched the table and chart to those results and measured 213 words for P1 and 225 for P2, excluding headings, the table, and chart labels. Insights passed at 320, 390, 768, and 1440 px in both themes. The independent Q1–Q10 validator matched Round 2, and the prior Chromium checks passed for the graded questions and Explore.

@@ -22,6 +22,11 @@ The page loads the original CSV in the browser with Papa Parse and renders chart
 - Compare two cities or campus areas using the same year, bedroom, price, distance, and home-feature filters. Each comparison selector sets its own geography.
 - Copy Link shares the current Explore filters, comparison selections, and Q7–Q10 settings. Reset Filters restores the Explore defaults. The light/dark theme is saved in the browser.
 
+## Insights
+
+- **Data Quality** uses Athens, Georgia to show how the sale price scope changes the mean, the gap between mean and median, and the city's rank. The comparison table and chart are calculated from the same CSV as Q1–Q3.
+- **Working with a Coding Agent** describes the project workflow and compares it with doing the analysis in Jupyter using pandas or SQL.
+
 ## Calculation validation
 
 Run the independent, standard-library Python validator from the repository root. It reads the CSV and prints calculated values for all ten questions as JSON. It also checks the two instructor sample results.
