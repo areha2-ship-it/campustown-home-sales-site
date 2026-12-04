@@ -1,7 +1,4 @@
 :root {
-  --surface: #fff;
-  --control: #789498;
-  --link: #07655e;
   --map-water: #dfeaf0;
   --map-land: #f5f2e8;
   --map-border: #82979c;
@@ -11,16 +8,6 @@
 }
 
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  --navy: #e4edf5;
-  --teal: #73d7ca;
-  --muted: #b4c6d5;
-  --paper: #0f1d2b;
-  --line: #3a5063;
-  --wash: #1e3b44;
-  --surface: #172b3c;
-  --control: #829faf;
-  --link: #9ae5da;
   --map-water: #182939;
   --map-land: #314a5c;
   --map-border: #7c97a9;
@@ -29,14 +16,8 @@
   --map-ring: #142c42;
 }
 
-.hero { background: #142c42; }
-.question, input, select { background: var(--surface); }
-input, select { border-color: var(--control); }
-summary, footer a, .methods-card a { color: var(--link); }
 [hidden] { display: none !important; }
 
-.hero-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
-.hero-tools .course { margin: 0; }
 button {
   color: inherit;
   background: var(--surface);
@@ -50,8 +31,6 @@ button {
 }
 button:hover { background: var(--wash); }
 button:disabled { cursor: default; opacity: .58; }
-#theme-toggle { background: #223f55; border-color: #7293a3; }
-#theme-toggle:hover { background: #33566f; }
 .primary { background: #08736c; color: white; border-color: #08736c; }
 .primary:hover { background: #05625c; }
 
@@ -126,8 +105,6 @@ button:disabled { cursor: default; opacity: .58; }
 }
 #sales-table th[aria-sort] button, #sales-table th button:hover { background: var(--wash); }
 .sales-sort-mobile, .sales-cell-label { display: none; }
-.methods-card dt { margin-top: .85rem; font-weight: 700; }
-.methods-card dd { margin: .15rem 0 0; }
 
 @media (max-width: 53rem) {
   .filter-grid, .key-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -148,6 +125,5 @@ button:disabled { cursor: default; opacity: .58; }
 }
 @media (max-width: 31rem) {
   .filter-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-tools { margin-bottom: .3rem; }
   #compare-table th, #compare-table td { padding-inline: .35rem; }
 }

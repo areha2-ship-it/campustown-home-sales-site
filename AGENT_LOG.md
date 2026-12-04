@@ -412,3 +412,79 @@ Create a separate pull request and do not merge it into main yet.
 
 - **Agent produced:** Added Insights after Explore with a link in the navigation. Drafted the Athens data quality reflection and the first-person coding-agent reflection. The Athens prose, table, and chart use values calculated from the original CSV. Included the approved preference sentence for review and updated the README.
 - **Checked or changed:** A separate Python calculation from the CSV verified every requested Athens result. Chromium matched the table and chart to those results and measured 213 words for P1 and 225 for P2, excluding headings, the table, and chart labels. Insights passed at 320, 390, 768, and 1440 px in both themes. The independent Q1–Q10 validator matched Round 2, and the prior Chromium checks passed for the graded questions and Explore.
+
+## 2026-12-04: Design round 1 — typography, layout, and navigation
+
+- **Asked:**
+
+```text
+Round 3 has been successfully merged and deployed.
+
+
+
+Begin Round 4, which is the first of three separate design improvement rounds required by the assignment rubric.
+
+
+
+Start from the latest main branch. Preserve all existing analytical calculations, interactive features, Insights reflections, original datasets, and GitHub Pages deployment.
+
+
+
+Focus specifically on typography, layout, navigation, and visual identity.
+
+
+
+**Design requirements:**
+
+1. Create a polished visual identity for Campus Housing Analytics, inspired by professional real estate market research websites.
+2. Preserve the existing navy, teal, and off-white color palette while refining its consistency across light and dark modes.
+3. Use free, open-source fonts, such as DM Serif Display for major headings and Inter for body text.
+4. Redesign the landing section with a clear title, concise introduction, and four data-driven summary statistics: total recorded sales, number of cities, number of campus areas, and median valid sale price. Clearly distinguish total recorded sales from valid-price sales.
+5. Add a responsive sticky navigation bar with links to Analysis, Explore, Insights, and Data and Methods.
+6. Retain easy navigation to each individual question from Q1 to Q10.
+7. Improve spacing, alignment, section hierarchy, card styling, borders, and visual consistency.
+8. Organize the ten analytical questions into logical visual groups while retaining their original Q1–Q10 labels.
+9. Improve the readability and layout of the Insights and Data and Methods sections.
+10. Ensure the entire design is consistent on desktop, tablet, and mobile devices.
+11. Avoid excessive gradients, animations, decorative elements, and unnecessary visual clutter.
+
+**Testing requirements:**
+
+- Test both light and dark modes.
+- Test at 320, 390, 768, 1024, and 1440-pixel viewport widths.
+- Confirm sticky navigation does not cover section headings.
+- Rerun the independent Python numerical validator.
+- Confirm all ten required interactive features continue working.
+- Preserve all Q1–Q10 calculations and controls.
+
+Update README.md and AGENT_LOG.md as appropriate.
+
+
+
+This must be a genuine, separate design improvement round with its own descriptive commit and pull request. We will improve charts in the next round and interactive controls and finishing touches in the final design round.
+
+
+
+Read AGENTS.md, present your implementation plan, and request approval before making changes. Do not merge directly into main.
+```
+
+```text
+I approve the Round 4 plan. Proceed with the first design improvement round.
+
+Make the website feel like a professional real estate market research platform rather than a basic classroom assignment.
+
+Prioritize clean typography, consistent spacing, strong visual hierarchy, and intuitive navigation. Ensure that the landing section looks polished without taking up too much screen space.
+
+Preserve all existing analytical calculations, interactive features, and Insights reflections.
+
+Verify that the fonts load correctly, the sticky navigation works on mobile, and both light and dark modes remain consistent.
+
+Capture before-and-after screenshots of the design improvements if possible.
+
+Rerun all existing validation tests, update the agent log, and create a separate pull request with a descriptive commit message documenting this first design improvement round.
+
+Do not merge into main yet.
+```
+
+- **Agent produced:** A compact landing section with four live dataset statistics, locally served Inter and DM Serif Display fonts, sticky section navigation, a Q1–Q10 index, and three Analysis groups. Updated the spacing, heading hierarchy, and shared color tokens, and refined the Insights and Data and Methods layouts. Captured matching desktop light-mode and mobile dark-mode screenshots for the pull request.
+- **Checked or changed:** The first 320 px check showed that the landing and sticky navigation took up too much vertical space. The agent shortened the introduction, tightened the small-screen header and spacing, and measured 452 px after the adjustment. Chromium verified both fonts, all section links and Q1–Q10 anchors, and both themes at 320, 390, 768, 1024, and 1440 px. The prior Explore, graded-question, and Insights browser checks passed. The default and alternate Python outputs matched the earlier results, and both reflection texts matched merged main exactly.
