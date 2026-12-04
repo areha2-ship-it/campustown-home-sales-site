@@ -1,6 +1,6 @@
 # Campus Housing Analytics
 
-Campus Housing Analytics is the BDI 475 final-project dashboard for college-town home sales. It answers ten questions about sale prices, market speed, property taxes, monthly sales, and distance to campus.
+Campus Housing Analytics is the BDI 475 final-project dashboard for college-town home sales. It answers ten questions about sale prices, market speed, property taxes, monthly sales, and distance to campus. The Explore section filters the individual sales and compares cities and campus areas.
 
 [GitHub Pages site](https://areha2-ship-it.github.io/campustown-home-sales-site/)
 
@@ -14,6 +14,13 @@ The page loads the original CSV in the browser with Papa Parse and renders chart
 - Q1–Q6 use fixed rules. Q7–Q10 have their own controls. The tables under each chart give the displayed values and highlight ties.
 
 [Dataset documentation](docs/data_description_sheet.md)
+
+## Explore
+
+- Use the campus, city, sale year, bedroom, price, distance, and home-feature filters to update the statistics, closing-year chart, and sales table. The table shows 20 sales per page and offers sorting controls on desktop and mobile.
+- Select a city on the Leaflet map to update the city filter. If the selected city falls outside the current campus area, the campus filter returns to All campus areas. The map uses U.S. Census Bureau state boundaries from US Atlas.
+- Compare two cities or campus areas using the same year, bedroom, price, distance, and home-feature filters. Each comparison selector sets its own geography.
+- Copy Link shares the current Explore filters, comparison selections, and Q7–Q10 settings. Reset Filters restores the Explore defaults. The light/dark theme is saved in the browser.
 
 ## Calculation validation
 
