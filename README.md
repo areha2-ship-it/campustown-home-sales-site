@@ -4,6 +4,12 @@ Campus Housing Analytics is the BDI 475 final-project dashboard for college-town
 
 [GitHub Pages site](https://areha2-ship-it.github.io/campustown-home-sales-site/)
 
+## Site navigation and design
+
+The sticky navigation links to Analysis, Explore, Insights, and Data and Methods. The Analysis index also links directly to Q1–Q10. The landing summary distinguishes all recorded sales from the sales within the valid price range used for its median.
+
+Inter and DM Serif Display are served with the site under their SIL Open Font Licenses. The font files and licenses are in [assets/fonts](assets/fonts).
+
 ## Data and methods
 
 The page loads the original CSV in the browser with Papa Parse and renders charts with Chart.js. The GitHub Pages workflow publishes the repository root with no build step. The static Part 1 chart and its generator have been superseded by the browser calculations.

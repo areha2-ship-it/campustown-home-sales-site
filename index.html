@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Campus Housing Analytics</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="./assets/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/dm-serif-display-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.css">
   <link rel="stylesheet" href="./assets/site.css">
@@ -17,104 +19,133 @@
   <script type="module" src="./assets/site.js"></script>
 </head>
 <body>
-  <header class="hero">
-    <div class="wrap">
-      <div class="hero-tools">
-        <p class="course">BDI 475 · College-Town Home Sales</p>
-        <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
-      </div>
-      <h1>Campus Housing Analytics</h1>
-      <p class="intro">Compare home prices, market speed, property taxes, and sales activity across college towns.</p>
-      <nav aria-label="Jump to a section">
-        <a href="#q1">Q1 · Median prices</a>
-        <a href="#q2">Q2 · Price extremes</a>
-        <a href="#q3">Q3 · City ranks</a>
-        <a href="#q4">Q4 · Price change</a>
-        <a href="#q5">Q5 · Market speed</a>
-        <a href="#q6">Q6 · Property taxes</a>
-        <a href="#q7">Q7 · Bedrooms</a>
-        <a href="#q8">Q8 · Price range</a>
-        <a href="#q9">Q9 · Monthly sales</a>
-        <a href="#q10">Q10 · Campus distance</a>
+  <a class="skip-link" href="#analysis">Skip to analysis</a>
+  <header class="masthead" id="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="#top">Campus Housing</a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="#analysis">Analysis</a>
         <a href="#explore">Explore</a>
         <a href="#insights">Insights</a>
         <a href="#data-methods">Data and Methods</a>
       </nav>
+      <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
     </div>
   </header>
+  <div class="hero" id="top">
+    <div class="wrap">
+      <div class="hero-heading">
+        <h1>Campus Housing Analytics</h1>
+        <p class="intro">Compare U.S. college-town home prices, selling times, and taxes. Filter sales by location, budget, and home features.</p>
+      </div>
+      <dl class="hero-stats" aria-label="Dataset summary">
+        <div><dt>Total recorded sales</dt><dd id="recorded-sales">—</dd></div>
+        <div><dt>Cities</dt><dd id="city-count">—</dd></div>
+        <div><dt>Campus areas</dt><dd id="campus-count">—</dd></div>
+        <div><dt>Median valid sale price</dt><dd id="landing-median">—</dd><dd class="sample-note" id="valid-sales-note"></dd></div>
+      </dl>
+      <noscript><p>Enable JavaScript to load the data, calculate answers, and display the charts.</p></noscript>
+    </div>
+  </div>
   <main class="wrap">
-    <p id="load-status" role="status">Loading the college-town sales dataset…</p>
-    <noscript><p>Enable JavaScript to load the data, calculate answers, and display the charts.</p></noscript>
-    <section class="question" id="q1" aria-labelledby="heading-q1">
-      <h2 id="heading-q1"><span>Q1</span> Which city has the highest median sale price?</h2>
-      <div class="results"></div>
+    <section id="analysis" class="analysis" aria-labelledby="heading-analysis">
+      <h2 class="section-title" id="heading-analysis">Analysis</h2>
+      <p id="load-status" class="method" role="status">Loading the college-town sales dataset…</p>
+      <nav class="question-index" aria-labelledby="question-index-title">
+        <h3 id="question-index-title">Jump to a question</h3>
+        <ul>
+          <li><a href="#q1"><span>Q1</span> Median prices</a></li>
+          <li><a href="#q2"><span>Q2</span> Price extremes</a></li>
+          <li><a href="#q3"><span>Q3</span> City ranks</a></li>
+          <li><a href="#q4"><span>Q4</span> Price change</a></li>
+          <li><a href="#q5"><span>Q5</span> Market speed</a></li>
+          <li><a href="#q6"><span>Q6</span> Property taxes</a></li>
+          <li><a href="#q7"><span>Q7</span> Bedrooms</a></li>
+          <li><a href="#q8"><span>Q8</span> Price range</a></li>
+          <li><a href="#q9"><span>Q9</span> Monthly sales</a></li>
+          <li><a href="#q10"><span>Q10</span> Campus distance</a></li>
+        </ul>
+      </nav>
+      <section class="analysis-group" aria-labelledby="prices-and-trends">
+        <h3 class="group-title" id="prices-and-trends">Prices and trends</h3>
+        <section class="question" id="q1" aria-labelledby="heading-q1">
+          <h4 class="question-title" id="heading-q1"><span>Q1</span> Which city has the highest median sale price?</h4>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q2" aria-labelledby="heading-q2">
+          <h4 class="question-title" id="heading-q2"><span>Q2</span> Where is the mean furthest above the median?</h4>
+          <p class="method">All recorded prices are included. The gap is (mean − median) ÷ median × 100.</p>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q3" aria-labelledby="heading-q3">
+          <h4 class="question-title" id="heading-q3"><span>Q3</span> How do city rankings change after price filtering?</h4>
+          <p class="method">Rank 1 is the highest mean price. Tied means share a rank and skip the following positions.</p>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q4" aria-labelledby="heading-q4">
+          <h4 class="question-title" id="heading-q4"><span>Q4</span> How did campus-area median prices change from 2024 to 2025?</h4>
+          <p class="method">Change is measured relative to the 2024 median. Years come from the closing date.</p>
+          <div class="results"></div>
+        </section>
+      </section>
+      <section class="analysis-group" aria-labelledby="market-speed-and-taxes">
+        <h3 class="group-title" id="market-speed-and-taxes">Market speed and taxes</h3>
+        <section class="question" id="q5" aria-labelledby="heading-q5">
+          <h4 class="question-title" id="heading-q5"><span>Q5</span> Which campus markets are fastest and slowest?</h4>
+          <p class="method">Days on market run from listing to contract. Only sales with both dates contribute, and coverage varies by market.</p>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q6" aria-labelledby="heading-q6">
+          <h4 class="question-title" id="heading-q6"><span>Q6</span> Where is the annual property tax burden highest and lowest?</h4>
+          <p class="method">The burden is total annual property tax divided by total sale price for the same sales. Each included tax must be above zero and below 10% of its sale price.</p>
+          <div class="results"></div>
+        </section>
+      </section>
+      <section class="analysis-group" aria-labelledby="interactive-questions">
+        <h3 class="group-title" id="interactive-questions">Interactive questions</h3>
+        <section class="question" id="q7" aria-labelledby="heading-q7">
+          <h4 class="question-title" id="heading-q7"><span>Q7</span> Which city has the lowest median price for an exact bedroom count?</h4>
+          <fieldset disabled>
+            <legend>Filter by bedrooms</legend>
+            <label>Exact bedrooms <select id="bedrooms"></select></label>
+          </fieldset>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q8" aria-labelledby="heading-q8">
+          <h4 class="question-title" id="heading-q8"><span>Q8</span> Which city sells fastest within a price range?</h4>
+          <p class="method">Price boundaries are inclusive. Each city's count includes only sales with both dates.</p>
+          <fieldset disabled>
+            <legend>Filter by sale price</legend>
+            <label>Minimum price ($) <input id="minimum" type="number" step="any" required></label>
+            <label>Maximum price ($) <input id="maximum" type="number" step="any" required></label>
+          </fieldset>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q9" aria-labelledby="heading-q9">
+          <h4 class="question-title" id="heading-q9"><span>Q9</span> Which months have the most sales?</h4>
+          <p class="method">Counts use closing dates and include sales at every recorded price. Year totals reflect the dataset through its March 2026 collection.</p>
+          <fieldset disabled>
+            <legend>Filter by city and year</legend>
+            <label>City <select id="city"></select></label>
+            <label>Sale year <select id="year"></select></label>
+          </fieldset>
+          <div class="results"></div>
+        </section>
+        <section class="question" id="q10" aria-labelledby="heading-q10">
+          <h4 class="question-title" id="heading-q10"><span>Q10</span> How close to campus are homes that meet your budget?</h4>
+          <p class="method">Distance is measured in straight-line miles. The budget and minimum bedroom count are inclusive.</p>
+          <fieldset disabled>
+            <legend>Filter by campus, budget, and bedrooms</legend>
+            <label>Campus area <select id="campus"></select></label>
+            <label>Maximum budget ($) <input id="budget" type="number" step="any" required></label>
+            <label>Minimum bedrooms <select id="minimumBedrooms"></select></label>
+          </fieldset>
+          <div class="results"></div>
+        </section>
+      </section>
     </section>
-    <section class="question" id="q2" aria-labelledby="heading-q2">
-      <h2 id="heading-q2"><span>Q2</span> Where is the mean furthest above the median?</h2>
-      <p class="method">All recorded prices are included. The gap is (mean − median) ÷ median × 100.</p>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q3" aria-labelledby="heading-q3">
-      <h2 id="heading-q3"><span>Q3</span> How do city rankings change after price filtering?</h2>
-      <p class="method">Rank 1 is the highest mean price. Tied means share a rank and skip the following positions.</p>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q4" aria-labelledby="heading-q4">
-      <h2 id="heading-q4"><span>Q4</span> How did campus-area median prices change from 2024 to 2025?</h2>
-      <p class="method">Change is measured relative to the 2024 median. Years come from the closing date.</p>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q5" aria-labelledby="heading-q5">
-      <h2 id="heading-q5"><span>Q5</span> Which campus markets are fastest and slowest?</h2>
-      <p class="method">Days on market run from listing to contract. Only sales with both dates contribute, and coverage varies by market.</p>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q6" aria-labelledby="heading-q6">
-      <h2 id="heading-q6"><span>Q6</span> Where is the annual property tax burden highest and lowest?</h2>
-      <p class="method">The burden is total annual property tax divided by total sale price for the same sales. Each included tax must be above zero and below 10% of its sale price.</p>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q7" aria-labelledby="heading-q7">
-      <h2 id="heading-q7"><span>Q7</span> Which city has the lowest median price for an exact bedroom count?</h2>
-      <fieldset disabled>
-        <legend>Filter by bedrooms</legend>
-        <label>Exact bedrooms <select id="bedrooms"></select></label>
-      </fieldset>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q8" aria-labelledby="heading-q8">
-      <h2 id="heading-q8"><span>Q8</span> Which city sells fastest within a price range?</h2>
-      <p class="method">Price boundaries are inclusive. Each city's count includes only sales with both dates.</p>
-      <fieldset disabled>
-        <legend>Filter by sale price</legend>
-        <label>Minimum price ($) <input id="minimum" type="number" step="any" required></label>
-        <label>Maximum price ($) <input id="maximum" type="number" step="any" required></label>
-      </fieldset>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q9" aria-labelledby="heading-q9">
-      <h2 id="heading-q9"><span>Q9</span> Which months have the most sales?</h2>
-      <p class="method">Counts use closing dates and include sales at every recorded price. Year totals reflect the dataset through its March 2026 collection.</p>
-      <fieldset disabled>
-        <legend>Filter by city and year</legend>
-        <label>City <select id="city"></select></label>
-        <label>Sale year <select id="year"></select></label>
-      </fieldset>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="q10" aria-labelledby="heading-q10">
-      <h2 id="heading-q10"><span>Q10</span> How close to campus are homes that meet your budget?</h2>
-      <p class="method">Distance is measured in straight-line miles. The budget and minimum bedroom count are inclusive.</p>
-      <fieldset disabled>
-        <legend>Filter by campus, budget, and bedrooms</legend>
-        <label>Campus area <select id="campus"></select></label>
-        <label>Maximum budget ($) <input id="budget" type="number" step="any" required></label>
-        <label>Minimum bedrooms <select id="minimumBedrooms"></select></label>
-      </fieldset>
-      <div class="results"></div>
-    </section>
-    <section class="question" id="explore" aria-labelledby="heading-explore">
-      <h2 id="heading-explore">Explore home sales</h2>
+    <section class="question content-section" id="explore" aria-labelledby="heading-explore">
+      <h2 class="section-title" id="heading-explore">Explore home sales</h2>
       <p class="method">Filter the sales below. The ten questions above keep their own settings.</p>
       <fieldset id="explore-filters" disabled>
         <legend>Explore filters</legend>
@@ -196,8 +227,8 @@
         </table>
       </section>
     </section>
-    <section class="question" id="insights" aria-labelledby="heading-insights">
-      <h2 id="heading-insights">Insights</h2>
+    <section class="question content-section" id="insights" aria-labelledby="heading-insights">
+      <h2 class="section-title" id="heading-insights">Insights</h2>
       <article aria-labelledby="heading-data-quality">
         <h3 id="heading-data-quality">P1. Data Quality</h3>
         <p id="athens-status" class="method" role="status">Loading the Athens comparison…</p>
@@ -227,8 +258,8 @@
         </div>
       </article>
     </section>
-    <section class="question methods-card" id="data-methods" aria-labelledby="heading-methods">
-      <h2 id="heading-methods">Data and Methods</h2>
+    <section class="question content-section methods-card" id="data-methods" aria-labelledby="heading-methods">
+      <h2 class="section-title" id="heading-methods">Data and Methods</h2>
       <dl>
         <dt>Dataset source</dt>
         <dd>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026 from public property listings. <a href="./docs/data_description_sheet.md">Dataset documentation</a></dd>

@@ -1,4 +1,4 @@
-import { analyze, defaults, extreme, maxPrice, minPrice, parseSales } from "./analytics.js";
+import { analyze, defaults, extreme, maxPrice, median, minPrice, parseSales, validPrice } from "./analytics.js";
 import { setupExplore } from "./explore.js";
 import { restoreQuestionSettings } from "./query-settings.js";
 import { chartInk, configureChartTheme, gridColor, setupTheme } from "./theme.js";
@@ -43,6 +43,44 @@ const withValue = (rows, key, format) => `${names(rows)} (${format(rows[0][key])
 const valueText = (value, format) => value === null ? missing : format(value);
 const byId = id => document.getElementById(id);
 const charts = new Map();
+
+function setupNavigation() {
+  const masthead = byId("masthead");
+  const links = [...masthead.querySelectorAll(".primary-nav a")].map(link => ({
+    link, section: byId(link.hash.slice(1)),
+  }));
+  let frame = 0;
+  function updateCurrentSection() {
+    frame = 0;
+    const marker = masthead.getBoundingClientRect().bottom + 24;
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const current = atEnd ? links.at(-1) : links.findLast(({ section }) => section.getBoundingClientRect().top <= marker);
+    for (const item of links) {
+      if (item === current) item.link.setAttribute("aria-current", "location");
+      else item.link.removeAttribute("aria-current");
+    }
+  }
+  const scheduleUpdate = () => {
+    if (!frame) frame = requestAnimationFrame(updateCurrentSection);
+  };
+  const measure = () => {
+    document.documentElement.style.setProperty("--masthead-height", `${masthead.offsetHeight}px`);
+    scheduleUpdate();
+  };
+  measure();
+  new ResizeObserver(measure).observe(masthead);
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("hashchange", scheduleUpdate);
+}
+
+function renderLandingSummary(sales, model) {
+  const validPrices = sales.filter(validPrice).map(row => row.price);
+  byId("recorded-sales").textContent = whole.format(sales.length);
+  byId("city-count").textContent = whole.format(model.cities.length);
+  byId("campus-count").textContent = whole.format(model.campuses.length);
+  byId("landing-median").textContent = valueText(median(validPrices), money);
+  byId("valid-sales-note").textContent = `${whole.format(validPrices.length)} valid-price sales`;
+}
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -466,7 +504,7 @@ function setupFilters(model) {
   setupSelect("minimumBedrooms", model.bedrooms, defaults.minimumBedrooms);
   for (const id of ["minimum", "maximum", "budget"]) byId(id).value = defaults[id];
   restoreQuestionSettings(defaults);
-  for (const fieldset of document.querySelectorAll("main > section[id^='q'] fieldset")) fieldset.disabled = false;
+  for (const fieldset of byId("analysis").querySelectorAll("fieldset")) fieldset.disabled = false;
 
   onInputs(["bedrooms"], () => {
     const beds = Number(byId("bedrooms").value);
@@ -550,9 +588,10 @@ async function load() {
     if (errors.length) throw new Error(errors[0].message);
     sales = parseSales(data);
     model = analyze(sales);
+    renderLandingSummary(sales, model);
     renderFixed(model);
     setupFilters(model);
-    status.textContent = `${salesCount(sales.length)} across ${whole.format(model.cities.length)} cities and ${whole.format(model.campuses.length)} campus areas. Unless a question specifies otherwise, analyses include sale prices from ${money(minPrice)} to ${money(maxPrice)}, inclusive.`;
+    status.textContent = `Unless a question specifies otherwise, analyses include sale prices from ${money(minPrice)} to ${money(maxPrice)}, inclusive.`;
   } catch (error) {
     status.textContent = "The sales dashboard could not load. Refresh the page to try again.";
     console.error(error);
@@ -575,4 +614,5 @@ async function load() {
 }
 
 setupTheme();
+setupNavigation();
 load();
