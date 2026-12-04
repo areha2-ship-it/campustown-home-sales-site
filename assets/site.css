@@ -211,6 +211,11 @@ label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-w
 input, select { max-width: 100%; min-height: 2.75rem; padding: .4rem .55rem; border: 1px solid var(--control); border-radius: .3rem; background: var(--surface); color: inherit; font: inherit; }
 input { width: 11rem; }
 .chart { position: relative; height: var(--chart-height, 21rem); min-width: 0; margin: 1rem 0; overflow: hidden; }
+.chart-figure { margin: 1.3rem 0 .9rem; min-width: 0; }
+.chart-figure .chart { margin-block: .55rem .9rem; }
+.chart-title { font-size: 1rem; font-weight: 700; }
+.chart-note { margin: .15rem 0 .5rem; color: var(--muted); font-size: .825rem; }
+.chart-figure canvas { display: block; }
 summary { color: var(--link); cursor: pointer; font-weight: 650; width: fit-content; }
 .table-wrap { overflow-x: auto; margin-block: .5rem; }
 table { width: 100%; border-collapse: collapse; font-size: .925rem; font-variant-numeric: tabular-nums; }

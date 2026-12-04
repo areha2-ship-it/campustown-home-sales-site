@@ -7,10 +7,10 @@ const lightChartColors = {
   "#fff": "#172b3c",
 };
 const datasetColors = new WeakMap();
-const colorKeys = ["backgroundColor", "borderColor", "pointBackgroundColor"];
+const colorKeys = ["backgroundColor", "borderColor", "pointBackgroundColor", "pointBorderColor"];
 const root = document.documentElement;
 
-function themedColor(value) {
+export function themedColor(value) {
   if (root.dataset.theme !== "dark") return value;
   return lightChartColors[value] ?? value;
 }
@@ -23,6 +23,10 @@ export function chartInk() {
   return root.dataset.theme === "dark" ? "#e4edf5" : "#142c42";
 }
 
+export function chartSurface() {
+  return root.dataset.theme === "dark" ? "#172b3c" : "#fff";
+}
+
 function setChartAppearance(chart) {
   const ink = chartInk();
   const grid = gridColor();
@@ -30,13 +34,33 @@ function setChartAppearance(chart) {
   options.color = ink;
   options.borderColor = grid;
   for (const axis of Object.values(options.scales ?? {})) {
-    axis.ticks = { ...axis.ticks, color: ink };
-    axis.title = { ...axis.title, color: ink };
-    axis.border = { ...axis.border, color: grid };
+    axis.ticks = {
+      ...axis.ticks,
+      color: ink,
+      padding: 5,
+      maxRotation: 0,
+      font: context => ({ size: context.chart.width < 420 ? 10 : 12 }),
+    };
+    axis.title = { font: { size: 11, weight: 600 }, ...axis.title, color: ink };
+    axis.border = { display: false, ...axis.border, color: grid };
     if (typeof axis.grid?.color !== "function") axis.grid = { ...axis.grid, color: grid };
   }
   const legend = options.plugins?.legend;
-  if (legend && legend.display !== false) legend.labels = { ...legend.labels, color: ink };
+  if (legend && legend.display !== false) {
+    legend.labels = { usePointStyle: true, pointStyle: "rectRounded", boxWidth: 9, padding: 12,
+      font: { size: 11 }, ...legend.labels, color: ink };
+  }
+  const tooltip = options.plugins?.tooltip;
+  if (tooltip !== false) {
+    options.plugins ??= {};
+    options.plugins.tooltip = {
+      ...tooltip,
+      backgroundColor: chartSurface(), titleColor: ink, bodyColor: ink,
+      borderColor: grid, borderWidth: 1,
+      padding: 9, cornerRadius: 5, bodySpacing: 4, usePointStyle: true,
+      titleFont: { size: 11, weight: 700 }, bodyFont: { size: 11 },
+    };
+  }
 }
 
 function setTheme(dark) {
@@ -66,6 +90,7 @@ export function setupTheme() {
 }
 
 export function configureChartTheme() {
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
   Chart.defaults.color = chartInk();
   Chart.defaults.borderColor = gridColor();
   Chart.register({

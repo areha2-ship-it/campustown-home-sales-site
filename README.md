@@ -10,6 +10,12 @@ The sticky navigation links to Analysis, Explore, Insights, and Data and Methods
 
 Inter and DM Serif Display are served with the site under their SIL Open Font Licenses. The font files and licenses are in [assets/fonts](assets/fonts).
 
+## Reading the charts
+
+Dollar axes use compact labels such as $500k and $1M. Tooltips and tables show dollar amounts without abbreviations. Written answers round percentages for readability, and the comparison tables retain the detailed percentages.
+
+The Q3 slope chart labels both ranks for each city. Q7 and Q8 label missing results as No data and mark measured zero values at the axis. Q10 shows the median at its calculated distance within the histogram, and the Explore comparison chart labels the selected places.
+
 ## Data and methods
 
 The page loads the original CSV in the browser with Papa Parse and renders charts with Chart.js. The GitHub Pages workflow publishes the repository root with no build step. The static Part 1 chart and its generator have been superseded by the browser calculations.
