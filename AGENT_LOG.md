@@ -488,3 +488,87 @@ Do not merge into main yet.
 
 - **Agent produced:** A compact landing section with four live dataset statistics, locally served Inter and DM Serif Display fonts, sticky section navigation, a Q1–Q10 index, and three Analysis groups. Updated the spacing, heading hierarchy, and shared color tokens, and refined the Insights and Data and Methods layouts. Captured matching desktop light-mode and mobile dark-mode screenshots for the pull request.
 - **Checked or changed:** The first 320 px check showed that the landing and sticky navigation took up too much vertical space. The agent shortened the introduction, tightened the small-screen header and spacing, and measured 452 px after the adjustment. Chromium verified both fonts, all section links and Q1–Q10 anchors, and both themes at 320, 390, 768, 1024, and 1440 px. The prior Explore, graded-question, and Insights browser checks passed. The default and alternate Python outputs matched the earlier results, and both reflection texts matched merged main exactly.
+
+## 2026-12-04: Design round 2 — chart presentation and numerical formatting
+
+- **Asked:**
+
+```text
+Begin Round 5, the second of three required design improvement rounds for the BDI 475 final project.
+
+
+
+Start from the latest main branch after PR #6 has been merged.
+
+
+
+Focus specifically on chart design, numerical formatting, readability, and visual presentation.
+
+
+
+Implement the following improvements:
+
+1. Give every chart a clear title, appropriate axis labels, and consistent typography using the website's existing fonts.
+2. Format large dollar amounts on chart axes using compact notation such as $100k, $500k, and $1M. Preserve exact values in tooltips and data tables.
+3. Improve the Q3 slope chart by labeling cities at the endpoints, especially Athens, Madison, and State College. Make ranking changes immediately understandable without requiring visitors to hover.
+4. Clearly distinguish missing results from genuine zero values, particularly in Q7 and Q8.
+5. Replace generic Place A and Place B chart labels in the Explore comparison with the actual selected city or campus names.
+6. Add a visible median reference line to the Q10 distance histogram, showing the exact calculated median distance.
+7. Improve chart highlights so that winning cities, campuses, and tied results remain easy to identify.
+8. Standardize tooltips, chart legends, gridlines, spacing, and colors across light and dark modes.
+9. Format written percentages to one or two decimal places where appropriate, while preserving full numerical precision in the underlying calculations.
+10. Improve the Insights comparison chart so its axis labels are readable and do not overlap.
+11. Ensure charts remain readable on mobile screens without clipping labels or introducing horizontal scrolling.
+12. Preserve all existing chart types, data tables, calculations, filters, and interactive features.
+
+Test every chart in both themes and across mobile, tablet, and desktop viewport sizes. Rerun the independent Python validator and existing browser regression tests.
+
+
+
+Capture before-and-after screenshots of representative chart improvements.
+
+
+
+Update README.md and AGENT_LOG.md as appropriate.
+
+
+
+Create a separate descriptive commit and pull request documenting this second design improvement round.
+
+
+
+Read AGENTS.md and present your proposed plan for approval before implementation. Do not merge directly into main.
+```
+
+```text
+I approve the Round 5 plan. Proceed with the second design improvement round.
+
+
+
+Pay particular attention to the following:
+
+- Prevent overlapping or clipped chart labels.
+- Make the Q3 ranking changes understandable without hovering.
+- Display the actual selected place names in the comparison chart.
+- Ensure the Q10 median reference line represents the exact calculated median.
+- Preserve exact numerical values in tooltips and tables.
+- Make all winning and tied results clearly identifiable.
+- Maintain consistent chart styling in both light and dark modes.
+
+Preserve all existing calculations, interactive features, Insights reflections, and the redesigned layout.
+
+
+
+Rerun the numerical validator and browser regression tests. Include before-and-after screenshots and report any problems discovered and fixed during implementation.
+
+
+
+Update the agent log and create a separate pull request documenting the second design improvement round.
+
+
+
+Do not merge into main yet.
+```
+
+- **Agent produced:** Standardized chart titles, axes, Inter typography, legends, tooltips, gridlines, and theme styling. Added compact currency axes, Q3 endpoint labels, explicit missing and zero labels, actual place names in Explore, tie markers, and a reference line at the calculated Q10 median. Updated the README and captured before-and-after comparisons of Q3 and Q10.
+- **Checked or changed:** An early screenshot showed Chart.js still rotating the narrow histogram’s bins despite the shared defaults. The agent set tick rotation after the merged scale options and checked the remaining labels for overlap and clipping. Chromium verified all 13 charts and tooltips in both themes at 320, 390, 768, 1024, and 1440 px. Checks covered the 2.9- and 1.85-mile reference lines, zero versus missing days, full place names, and ties. The prior Analysis, Explore, Insights, and navigation tests passed. Both Python validator outputs matched Round 4, and the two reflection texts matched merged main exactly.

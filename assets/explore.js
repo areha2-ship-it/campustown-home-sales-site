@@ -1,6 +1,7 @@
 import { createCityMap } from "./explore-map.js";
 import { exploreCriteria, exploreStats, featureKeys, filterExplore, prepareExplore, sortSales } from "./explore-data.js";
 import { readQuery, writeQuery } from "./query-settings.js";
+import { axisTitle, chartColors, compactDollar, wrapChartLabel } from "./chart-presentation.js";
 
 const byId = id => document.getElementById(id);
 const countFormat = new Intl.NumberFormat("en-US");
@@ -143,12 +144,12 @@ function createSalesTable() {
   };
 }
 
-function createChart(canvas, labels, dataset, scales) {
+function createChart(canvas, dataset, scales, indexAxis = "x") {
   return new Chart(canvas, {
     type: "bar",
-    data: { labels, datasets: [{ data: [], ...dataset }] },
+    data: { labels: [], datasets: [{ data: [], ...dataset }] },
     options: {
-      responsive: true, maintainAspectRatio: false, animation: false,
+      responsive: true, maintainAspectRatio: false, animation: false, indexAxis,
       plugins: { legend: { display: false } }, scales,
     },
   });
@@ -191,12 +192,15 @@ function updateComparison(chart, rows, places, settings) {
   }
 
   const { label, format } = metrics[settings.metric];
-  chart.data.labels = ["Place A", "Place B"];
+  chart.data.labels = selected.map(place => place.name);
   chart.data.datasets[0].label = label;
   chart.data.datasets[0].data = stats.map(stat => stat[settings.metric]);
-  chart.options.scales.y.ticks.callback = format;
-  chart.options.scales.y.ticks.precision = settings.metric === "count" ? 0 : undefined;
-  chart.options.plugins.tooltip.callbacks.label = context => `${label}: ${format(context.raw)}`;
+  chart.options.scales.x.title.text = settings.metric === "price" ? "Sale price (USD)" : label;
+  chart.options.scales.x.ticks.callback = settings.metric === "price" ? compactDollar : decimalFormat.format;
+  chart.options.scales.x.ticks.precision = settings.metric === "count" ? 0 : undefined;
+  chart.options.plugins.tooltip.callbacks.title = ([item]) => wrapChartLabel(item.label, item.chart.width);
+  chart.options.plugins.tooltip.callbacks.label = context => `${label}: ${display(context.raw, format)}`;
+  byId("compare-chart-title").textContent = `${label} by selected place`;
   chart.canvas.setAttribute("aria-label", `${label} for ${selected[0].name} and ${selected[1].name}`);
   chart.update("none");
 }
@@ -284,12 +288,24 @@ export function setupExplore(sales, model) {
   }
 
   const showTable = createSalesTable();
-  const yearChart = createChart(byId("explore-year-chart"), [], {
-    label: "Sales", backgroundColor: "#087b73",
-  }, { y: { beginAtZero: true, ticks: { precision: 0 } } });
-  const compareChart = createChart(byId("compare-chart"), [], {
-    backgroundColor: ["#087b73", "#7895a7"],
-  }, { y: { beginAtZero: true } });
+  const yearChart = createChart(byId("explore-year-chart"), {
+    label: "Sales", backgroundColor: chartColors.teal,
+  }, {
+    x: { title: axisTitle("Closing year"), grid: { display: false } },
+    y: { beginAtZero: true, title: axisTitle("Sales"), ticks: { precision: 0, maxTicksLimit: 6 } },
+  });
+  const compareChart = createChart(byId("compare-chart"), {
+    backgroundColor: [chartColors.teal, chartColors.muted],
+  }, {
+    x: { beginAtZero: true, title: axisTitle("Sale price (USD)"), ticks: { maxTicksLimit: 5 } },
+    y: {
+      title: axisTitle("Place"), grid: { display: false },
+      ticks: {
+        autoSkip: false,
+        callback(index) { return wrapChartLabel(this.getLabelForValue(index), this.chart.width); },
+      },
+    },
+  }, "y");
   const selectOnMap = createCityMap(data.locations, city => {
     const campuses = data.locations.get(city).campuses;
     if (controls.campus.value && !campuses.has(controls.campus.value)) controls.campus.value = "";

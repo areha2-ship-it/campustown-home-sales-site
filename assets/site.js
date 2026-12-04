@@ -1,12 +1,10 @@
 import { analyze, defaults, extreme, maxPrice, median, minPrice, parseSales, validPrice } from "./analytics.js";
+import { axisTitle, chartColors, compactDollar, horizontalRowStates, medianReference, rankEndpoints, rankGutter, wrapChartLabel } from "./chart-presentation.js";
 import { setupExplore } from "./explore.js";
 import { restoreQuestionSettings } from "./query-settings.js";
 import { chartInk, configureChartTheme, gridColor, setupTheme } from "./theme.js";
 
-const teal = "#087b73";
-const navy = "#142c42";
-const mutedBar = "#7895a7";
-const negative = "#a14046";
+const { teal, navy, muted: mutedBar, negative, neutral } = chartColors;
 const missing = "Not available";
 const whole = new Intl.NumberFormat("en-US");
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -26,6 +24,9 @@ const signedShare = new Intl.NumberFormat("en-US", {
 const axisShare = new Intl.NumberFormat("en-US", {
   style: "percent", maximumFractionDigits: 2,
 });
+const signedSummaryShare = new Intl.NumberFormat("en-US", {
+  style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 2,
+});
 const months = Array.from({ length: 12 }, (_, index) =>
   new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" })
     .format(Date.UTC(2025, index, 1)));
@@ -34,6 +35,8 @@ const money = value => Number.isInteger(value) ? wholeDollars.format(value) : do
 const inputMoney = value => Number.isInteger(value) ? wholeDollars.format(value) : inputDollars.format(value);
 const percent = value => share.format(value / 100);
 const changePercent = value => signedShare.format(value / 100);
+const summaryPercent = value => axisShare.format(value / 100);
+const summaryChange = value => signedSummaryShare.format(value / 100);
 const days = value => `${decimal.format(value)} ${value === 1 ? "day" : "days"}`;
 const miles = value => `${decimal.format(value)} ${value === 1 ? "mile" : "miles"}`;
 const salesCount = value => `${whole.format(value)} ${value === 1 ? "sale" : "sales"}`;
@@ -123,13 +126,18 @@ function render(section, answer, chart, table, extra) {
   while (lead.nextSibling) lead.nextSibling.remove();
 
   if (chart) {
+    const figure = element("figure", undefined, "chart-figure");
+    const caption = element("figcaption", chart.label, "chart-title");
+    figure.append(caption);
+    if (chart.note) figure.append(element("p", chart.note, "chart-note"));
     const box = element("div", undefined, "chart");
     if (chart.height) box.style.setProperty("--chart-height", `${chart.height}px`);
     const canvas = element("canvas");
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", chart.label);
     box.append(canvas);
-    results.append(box);
+    figure.append(box);
+    results.append(figure);
     charts.set(section, new Chart(canvas, chart.config));
   }
   if (table) {
@@ -141,27 +149,16 @@ function render(section, answer, chart, table, extra) {
   if (extra) results.append(extra);
 }
 
-function wrappedLabel(label) {
-  if (label.length <= 26) return label;
-  const words = label.split(" ");
-  const lines = [words.shift()];
-  for (const word of words) {
-    const last = lines.length - 1;
-    if (lines[last].length + 1 + word.length > 26) lines.push(word);
-    else lines[last] += ` ${word}`;
-  }
-  return lines;
-}
-
-function barChart(label, labels, datasets, format, axisTitle, options = {}) {
+function barChart(label, labels, datasets, format, valueTitle, options = {}) {
   const {
-    horizontal = true, stackedLabels = false, discrete = false,
-    legend = false, diverging = false, tickFormat = format,
+    horizontal = true, stackedLabels = false, discrete = false, note,
+    legend = false, diverging = false, tickFormat = format === money ? compactDollar : format,
+    categoryTitle = "City", marks = new Set(), plugins = [],
   } = options;
   const valueAxis = {
     beginAtZero: true,
-    title: { display: true, text: axisTitle },
-    ticks: { callback: tickFormat, ...(discrete && { precision: 0 }) },
+    title: axisTitle(valueTitle),
+    ticks: { callback: tickFormat, maxTicksLimit: 6, ...(discrete && { precision: 0 }) },
     grid: {
       color: context => diverging && context.tick?.value === 0 ? chartInk() : gridColor(),
       lineWidth: context => diverging && context.tick?.value === 0 ? 2 : 1,
@@ -169,19 +166,21 @@ function barChart(label, labels, datasets, format, axisTitle, options = {}) {
   };
   const categoryAxis = {
     grid: { display: false },
+    title: axisTitle(categoryTitle),
     ticks: {
       autoSkip: !horizontal,
       callback(index) {
-        const text = this.getLabelForValue(index);
-        return stackedLabels ? wrappedLabel(text) : text;
+        const name = this.getLabelForValue(index);
+        return wrapChartLabel(marks.has(name) ? `◆ ${name}` : name, this.chart.width);
       },
     },
   };
   return {
-    label,
-    height: horizontal ? labels.length * (stackedLabels ? 45 : 29) + 75 : undefined,
+    label, note,
+    height: horizontal ? labels.length * (stackedLabels ? 54 : 32) + 82 : undefined,
     config: {
       type: "bar",
+      plugins,
       data: { labels, datasets },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
@@ -190,7 +189,8 @@ function barChart(label, labels, datasets, format, axisTitle, options = {}) {
           legend: { display: legend },
           tooltip: {
             callbacks: {
-              label: ({ dataset, raw }) => `${dataset.label}: ${format(raw)}`,
+              title: ([item]) => wrapChartLabel(item.label, item.chart.width),
+              label: ({ dataset, raw }) => `${dataset.label}: ${valueText(raw, format)}`,
             },
           },
         },
@@ -208,7 +208,10 @@ function metricChart(label, rows, key, axis, format, highlights, options = {}) {
       if (highlights.has(row.name)) return teal;
       return options.diverging && row[key] < 0 ? negative : mutedBar;
     }),
-  }], format, axis, options);
+  }], format, axis, {
+    marks: highlights,
+    ...options,
+  });
 }
 
 function sortBy(rows, key, direction = 1) {
@@ -236,7 +239,7 @@ function priceExtremes(model, winners) {
       `The recorded prices include ${salesCount(high.length)} above ${money(maxPrice)} and ${salesCount(low.length)} below ${money(minPrice)}.`,
       high.length ? `The highest is ${money(high[0].price)}.` : "",
       winner.filteredGap === null ? "" :
-        `Within the valid range, the mean is ${money(winner.filteredMean)} and the gap is ${percent(winner.filteredGap)}.`,
+        `Within the valid range, the mean is ${money(winner.filteredMean)} and the gap is ${summaryPercent(winner.filteredGap)}.`,
     ].filter(Boolean).join(" ")));
     if (outliers.length) extra.append(makeTable(["Listing ID", "Sale date", "Recorded sale price"], outliers.map(row => [
       row.id, row.saleDate ?? missing, money(row.price),
@@ -286,10 +289,10 @@ function renderAthensInsight(sales, model) {
   byId("athens-table").append(table);
 
   const chart = barChart(
-    "Comparison of Athens mean and median sale prices", ["Mean price", "Median price"], [
+    "Athens mean and median sale prices", ["Mean price", "Median price"], [
       { label: groups[0], data: [raw.mean, raw.median], backgroundColor: navy },
       { label: groups[1], data: [raw.filteredMean, valid.median], backgroundColor: teal },
-    ], money, "Sale price", { legend: true },
+    ], money, "Sale price (USD)", { legend: true, categoryTitle: "Price measure" },
   );
   byId("athens-insight").hidden = false;
   new Chart(byId("athens-chart"), chart.config);
@@ -297,32 +300,41 @@ function renderAthensInsight(sales, model) {
 }
 
 function rankChart(rows) {
+  const { rowHeight, plugin } = rankEndpoints(rows);
   const data = rows.map(row => {
     const moved = row.movement !== null && row.movement !== 0;
+    const fell = moved && row.movement < 0;
+    const color = moved ? (fell ? negative : teal) : neutral;
     return {
       label: row.name,
       data: [row.rawRank, row.validRank],
-      borderColor: moved ? teal : "#a7b7c2",
-      backgroundColor: moved ? teal : "#a7b7c2",
+      borderColor: color,
+      backgroundColor: color,
       borderWidth: moved ? 2.5 : 1,
+      borderDash: fell ? [5, 3] : [],
       pointRadius: moved ? 4 : 2,
       order: moved ? 0 : 1,
     };
   });
   return {
-    label: "Slope chart of city rankings before and after the valid-price rule. Teal lines indicate a change in rank.",
-    height: 460,
+    label: "City rank by mean sale price",
+    note: "Ranks run from highest to lowest. Thick solid lines rise in rank, and thick dashed lines fall.",
+    height: rows.length * rowHeight + 64,
     config: {
       type: "line",
+      plugins: [plugin],
       data: { labels: ["All prices", "Valid prices"], datasets: data },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
         interaction: { intersect: false, mode: "nearest" },
-        plugins: { legend: { display: false } },
+        layout: { padding: context => ({ left: rankGutter(context.chart), right: rankGutter(context.chart) }) },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ({ dataset, raw }) => `${dataset.label} · Rank ${raw}` } },
+        },
         scales: {
-          x: { offset: true },
-          y: { min: 1, max: rows.length, reverse: true, ticks: { precision: 0 },
-            title: { display: true, text: "City rank" } },
+          x: { offset: false, position: "top", grid: { display: false } },
+          y: { min: 0.5, max: rows.length + 0.5, reverse: true, display: false },
         },
       },
     },
@@ -332,8 +344,9 @@ function rankChart(rows) {
 function taxChart(rows, highlights) {
   const labels = rows.map(row => row.name);
   return {
-    label: "Dot plot of annual property tax burden by campus",
-    height: labels.length * 45 + 75,
+    label: "Annual property tax burden by campus area",
+    note: "Diamonds mark the highest and lowest burdens.",
+    height: labels.length * 54 + 82,
     config: {
       type: "scatter",
       data: {
@@ -341,6 +354,8 @@ function taxChart(rows, highlights) {
         datasets: [{
           data: rows.map((row, index) => ({ x: row.burden, y: index })),
           pointBackgroundColor: rows.map(row => highlights.has(row.name) ? teal : mutedBar),
+          pointBorderColor: rows.map(row => highlights.has(row.name) ? teal : mutedBar),
+          pointStyle: rows.map(row => highlights.has(row.name) ? "rectRot" : "circle"),
           pointRadius: rows.map(row => highlights.has(row.name) ? 7 : 5),
         }],
       },
@@ -349,17 +364,19 @@ function taxChart(rows, highlights) {
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: {
-            label: context => `${labels[context.dataIndex]}: ${percent(context.raw.x)}`,
+            title: ([item]) => wrapChartLabel(labels[item.dataIndex], item.chart.width),
+            label: context => `Tax burden: ${valueText(context.raw.x, percent)}`,
           } },
         },
         scales: {
-          x: { beginAtZero: true, ticks: { callback: value => axisShare.format(value / 100) },
-            title: { display: true, text: "Annual tax burden" } },
+          x: { beginAtZero: true, ticks: { callback: summaryPercent, maxTicksLimit: 6 },
+            title: axisTitle("Tax burden (%)") },
           y: {
             type: "category", reverse: true, offset: true,
+            grid: { display: false }, title: axisTitle("Campus area"),
             ticks: {
               autoSkip: false,
-              callback(index) { return wrappedLabel(this.getLabelForValue(index)); },
+              callback(index) { return wrapChartLabel(this.getLabelForValue(index), this.chart.width); },
             },
           },
         },
@@ -373,14 +390,15 @@ function renderFixed(model) {
   const topPrice = extreme(q1, "median");
   const topPriceNames = nameSet(topPrice);
   render("q1", topPrice.length ? `Highest median sale price — ${withValue(topPrice, "median", money)}.` : "No valid sale prices were found.",
-    metricChart("Horizontal bars of median sale price by city", q1, "median", "Median sale price", money, topPriceNames),
+    metricChart("Median sale price by city", q1, "median", "Sale price (USD)", money, topPriceNames,
+      { note: "Diamonds mark the highest median price." }),
     medianTable(q1, "City", "Median sale price", money, topPriceNames));
 
   const q2 = sortBy(model.q2, "gap", -1);
   const topGap = extreme(q2, "gap");
   const topGapNames = nameSet(topGap);
   const measures = [["Mean", "mean", navy], ["Median", "median", mutedBar]];
-  const q2Chart = barChart("Grouped bars of mean and median sale price by city", q2.map(row => row.name),
+  const q2Chart = barChart("Mean and median sale prices by city", q2.map(row => row.name),
     measures.map(([label, key, color]) => ({
       label,
       data: q2.map(row => row[key]),
@@ -388,9 +406,11 @@ function renderFixed(model) {
       borderColor: teal,
       borderWidth: q2.map(row => topGapNames.has(row.name) ? 3 : 0),
       borderSkipped: false,
-    })), money, "Sale price", { legend: true });
+    })), money, "Sale price (USD)", {
+      legend: true, marks: topGapNames, note: "Diamonds mark the largest percentage gap.",
+    });
   render("q2", topGap.length ? `Largest percentage gap — ${list.format(topGap.map(row =>
-    `${row.name}, where the mean of ${money(row.mean)} is ${percent(row.gap)} above the median of ${money(row.median)}`))}.`
+    `${row.name}, where the mean of ${money(row.mean)} is ${summaryPercent(row.gap)} above the median of ${money(row.median)}`))}.`
     : "No city has enough price data to calculate the gap.", q2Chart,
   makeTable(["City", "Mean", "Median", "Gap", "Sales used"], q2.map(row => [
     row.name, valueText(row.mean, money), valueText(row.median, money), valueText(row.gap, percent), whole.format(row.count),
@@ -413,13 +433,14 @@ function renderFixed(model) {
   const decreases = q4.filter(row => row.change < 0);
   const topChange = nameSet(increases);
   render("q4", [
-    increases.length ? `Largest increase — ${withValue(increases, "change", changePercent)}.` : "No campus area recorded an increase.",
-    decreases.length ? `Decreases — ${list.format(decreases.map(row => `${row.name} (${changePercent(row.change)})`))}.`
+    increases.length ? `Largest increase — ${withValue(increases, "change", summaryChange)}.` : "No campus area recorded an increase.",
+    decreases.length ? `Decreases — ${list.format(decreases.map(row => `${row.name} (${summaryChange(row.change)})`))}.`
       : "No campus area recorded a decrease.",
   ].join(" "),
-  metricChart("Diverging bars of percentage change in median sale price", q4, "change", "Median price change",
+  metricChart("Change in campus-area median sale prices, 2024–2025", q4, "change", "Median price change",
     changePercent, topChange,
-    { stackedLabels: true, diverging: true, tickFormat: value => axisShare.format(value / 100) }),
+    { stackedLabels: true, diverging: true, tickFormat: summaryPercent, categoryTitle: "Campus area",
+      marks: nameSet([...increases, ...decreases]), note: "Diamonds mark the largest increase and all declines." }),
   makeTable(["Campus area", "2024 median", "2025 median", "Change"], q4.map(row => [
     row.name, valueText(row.prior, money), valueText(row.later, money), valueText(row.change, changePercent),
   ]), nameSet([...increases, ...decreases])));
@@ -430,15 +451,16 @@ function renderFixed(model) {
   const speedNames = nameSet([...fastest, ...slowest]);
   render("q5", fastest.length ? `Fastest — ${withValue(fastest, "median", days)}. Slowest — ${withValue(slowest, "median", days)}.`
     : "No valid sales have both a listing date and a contract date.",
-  metricChart("Horizontal bars of median days on market by campus", q5, "median", "Median days on market", decimal.format,
-    speedNames, { stackedLabels: true }),
+  metricChart("Median days on market by campus area", q5, "median", "Days on market", days,
+    speedNames, { stackedLabels: true, categoryTitle: "Campus area", tickFormat: decimal.format,
+      note: "Diamonds mark the fastest and slowest markets." }),
   medianTable(q5, "Campus area", "Median days on market", days, speedNames));
 
   const q6 = sortBy(model.q6, "burden", -1);
   const highest = extreme(q6, "burden");
   const lowest = extreme(q6, "burden", "min");
   const burdenNames = nameSet([...highest, ...lowest]);
-  render("q6", highest.length ? `Highest burden — ${withValue(highest, "burden", percent)}. Lowest burden — ${withValue(lowest, "burden", percent)}.`
+  render("q6", highest.length ? `Highest burden — ${withValue(highest, "burden", summaryPercent)}. Lowest burden — ${withValue(lowest, "burden", summaryPercent)}.`
     : "No sales meet the price and tax requirements.",
   taxChart(q6, burdenNames),
   makeTable(["Campus area", "Annual taxes", "Sale prices", "Burden", "Sales used"], q6.map(row => [
@@ -461,15 +483,24 @@ function renderCityFilter(id, rows, key, format, axis, describe, empty) {
   const ordered = sortBy(rows, key);
   const winners = extreme(ordered, key, "min");
   const highlights = nameSet(winners);
+  const hasMissing = ordered.some(row => row[key] === null);
+  const hasZero = ordered.some(row => row[key] === 0);
+  const note = [
+    highlights.size ? "Diamonds mark the lowest medians." : "",
+    hasMissing ? "No data means no qualifying sales for this measure." : "",
+    hasZero ? "A dot at zero marks a measured value of zero." : "",
+  ].filter(Boolean).join(" ");
   render(id, winners.length ? describe(winners) : empty,
-    metricChart(`Horizontal bars of ${axis.toLowerCase()} by city`, ordered, key, axis, format, highlights,
-      { tickFormat: format === days ? decimal.format : format }),
+    metricChart(`${axis} by city`, ordered, key, format === money ? "Sale price (USD)" : "Days on market",
+      format, highlights, { note, plugins: [horizontalRowStates(format)],
+        tickFormat: format === days ? decimal.format : compactDollar }),
     medianTable(ordered, "City", axis, format, highlights));
 }
 
 function monthlyChart(rows, peaks) {
   return {
-    label: "Line chart of sales from January through December",
+    label: "Sales by closing month",
+    note: peaks.size ? "Diamonds mark every peak month." : "",
     config: {
       type: "line",
       data: {
@@ -478,6 +509,8 @@ function monthlyChart(rows, peaks) {
           data: rows.map(row => row.count), borderColor: navy,
           pointRadius: rows.map(row => peaks.has(row.name) ? 6 : 3),
           pointBackgroundColor: rows.map(row => peaks.has(row.name) ? teal : navy),
+          pointBorderColor: rows.map(row => peaks.has(row.name) ? teal : navy),
+          pointStyle: rows.map(row => peaks.has(row.name) ? "rectRot" : "circle"),
         }],
       },
       options: {
@@ -489,8 +522,10 @@ function monthlyChart(rows, peaks) {
             label: context => salesCount(context.raw),
           } },
         },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 },
-          title: { display: true, text: "Sales" } } },
+        scales: {
+          x: { grid: { display: false }, title: axisTitle("Closing month") },
+          y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 6 }, title: axisTitle("Sales") },
+        },
       },
     },
   };
@@ -563,12 +598,14 @@ function setupFilters(model) {
     }
     const labels = result.bins.map((_, index) => `${index}–<${index + 1}`);
     const medianBin = result.median === null ? -1 : Math.floor(result.median);
-    const chart = barChart("Histogram of qualifying sales in one-mile campus distance bins", labels, [{
+    const chart = barChart("Qualifying sales by distance to campus", labels, [{
       label: "Sales", data: result.bins,
       backgroundColor: labels.map((_, index) => index === medianBin ? teal : mutedBar),
       categoryPercentage: 1, barPercentage: 1, borderColor: "#fff", borderWidth: 1,
-    }], whole.format, "Sales", { horizontal: false, discrete: true });
-    chart.config.options.scales.x.title = { display: true, text: "Straight-line miles to campus" };
+    }], whole.format, "Sales", {
+      horizontal: false, discrete: true, categoryTitle: "Straight-line distance (miles)",
+      plugins: [medianReference(result.median, labels.length, `Median ${valueText(result.median, miles)}`)],
+    });
     render("q10", answer, chart, makeTable(["Miles to campus", "Sales"], labels.map((label, index) => [
         label, whole.format(result.bins[index]),
       ]), new Set([labels[medianBin]])));
@@ -581,13 +618,13 @@ async function load() {
   try {
     if (!globalThis.Papa || !globalThis.Chart) throw new Error("The chart or CSV library failed to load.");
     configureChartTheme();
-    Chart.defaults.font.family = "system-ui, sans-serif";
     const response = await fetch("./data/college_town_home_sales.csv");
     if (!response.ok) throw new Error(`CSV request failed with HTTP ${response.status}.`);
     const { data, errors } = Papa.parse(await response.text(), { header: true, skipEmptyLines: "greedy" });
     if (errors.length) throw new Error(errors[0].message);
     sales = parseSales(data);
     model = analyze(sales);
+    await document.fonts?.ready;
     renderLandingSummary(sales, model);
     renderFixed(model);
     setupFilters(model);
