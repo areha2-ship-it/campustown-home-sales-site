@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Campus Housing Analytics</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/dm-serif-display-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/nouislider@15.8.1/dist/nouislider.min.css">
   <link rel="stylesheet" href="./assets/site.css">
   <link rel="stylesheet" href="./assets/explore.css">
+  <link rel="stylesheet" href="./assets/controls.css">
+  <noscript><style>#load-feedback { display: none; }</style></noscript>
   <script defer src="https://cdn.jsdelivr.net/npm/papaparse@5.5.3/papaparse.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -29,7 +31,10 @@
         <a href="#insights">Insights</a>
         <a href="#data-methods">Data and Methods</a>
       </nav>
-      <button id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+      <button id="theme-toggle" type="button" aria-pressed="false">
+        <svg class="control-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="./assets/icons.svg#moon"></use></svg>
+        <span>Dark mode</span>
+      </button>
     </div>
   </header>
   <div class="hero" id="top">
@@ -48,9 +53,13 @@
     </div>
   </div>
   <main class="wrap">
-    <section id="analysis" class="analysis" aria-labelledby="heading-analysis">
+    <section id="analysis" class="analysis" aria-labelledby="heading-analysis" tabindex="-1">
       <h2 class="section-title" id="heading-analysis">Analysis</h2>
-      <p id="load-status" class="method" role="status">Loading the college-town sales dataset…</p>
+      <div id="load-feedback" data-state="loading">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <p id="load-status" role="status" aria-atomic="true">Loading sales data and preparing charts…</p>
+        <button id="retry-data" class="primary" type="button" hidden>Retry loading data</button>
+      </div>
       <nav class="question-index" aria-labelledby="question-index-title">
         <h3 id="question-index-title">Jump to a question</h3>
         <ul>
@@ -115,9 +124,9 @@
           <h4 class="question-title" id="heading-q8"><span>Q8</span> Which city sells fastest within a price range?</h4>
           <p class="method">Price boundaries are inclusive. Each city's count includes only sales with both dates.</p>
           <fieldset disabled>
-            <legend>Filter by sale price</legend>
-            <label>Minimum price ($) <input id="minimum" type="number" step="any" required></label>
-            <label>Maximum price ($) <input id="maximum" type="number" step="any" required></label>
+            <legend>Filter by sale price ($)</legend>
+            <label>Minimum price <input id="minimum" type="number" step="any" required></label>
+            <label>Maximum price <input id="maximum" type="number" step="any" required></label>
           </fieldset>
           <div class="results"></div>
         </section>
@@ -150,10 +159,10 @@
       <fieldset id="explore-filters" disabled>
         <legend>Explore filters</legend>
         <div class="filter-grid">
-          <label>Campus area <select id="explore-campus"></select></label>
+          <label class="filter-wide">Campus area <select id="explore-campus"></select></label>
           <label>City <select id="explore-city"></select></label>
           <label>Sale year <select id="explore-year"></select></label>
-          <label>Exact bedrooms <select id="explore-beds"></select></label>
+          <label class="filter-wide">Exact bedrooms <select id="explore-beds"></select></label>
           <label>Minimum sale price ($) <input id="explore-min-price" type="number" step="any" placeholder="10,000"></label>
           <label>Maximum sale price ($) <input id="explore-max-price" type="number" step="any" placeholder="5,000,000"></label>
           <label>Garage <select id="explore-garage"></select></label>
@@ -175,7 +184,7 @@
           <label id="copy-fallback" hidden>Shareable URL <input id="copy-url" type="url" readonly></label>
         </div>
       </fieldset>
-      <p class="method" id="explore-feedback" role="status"></p>
+      <p class="method" id="explore-feedback" role="status">Loading sales data for Explore…</p>
       <dl class="key-numbers" aria-label="Filtered sales statistics">
         <div><dt>Median sale price</dt><dd id="explore-stat-price">Not available</dd></div>
         <div><dt>Sales</dt><dd id="explore-stat-count">Not available</dd></div>
@@ -185,8 +194,13 @@
       <div class="explore-overview">
         <section aria-labelledby="explore-map-title">
           <h3 id="explore-map-title">Filter by city on the map</h3>
-          <p class="method" id="map-selection">All cities</p>
-          <div id="explore-map" aria-label="Map of college-town sales cities"></div>
+          <p class="map-selection" id="map-selection" role="status">All cities</p>
+          <p class="method map-help" id="map-help">Zoom in to separate nearby markers, or use the <a href="#explore-city">City filter</a>. Select All campus areas to see every city.</p>
+          <div id="explore-map" role="region" aria-label="Map of college-town sales cities" aria-describedby="map-help"></div>
+          <div class="map-actions" role="group" aria-label="Map view">
+            <button type="button" id="map-zoom-selected" disabled>Zoom to selected city</button>
+            <button type="button" id="map-overview" disabled>Show full map</button>
+          </div>
           <p class="method" id="map-status" role="status"></p>
         </section>
         <section aria-labelledby="explore-chart-title">
@@ -208,6 +222,7 @@
           <thead><tr><th scope="col">Metric</th><th scope="col" id="compare-name-left">Place A</th><th scope="col" id="compare-name-right">Place B</th></tr></thead>
           <tbody></tbody>
         </table>
+        <p class="method" id="compare-feedback" role="status"></p>
         <figure class="chart-figure">
           <figcaption class="chart-title" id="compare-chart-title">Comparison by selected place</figcaption>
           <div class="chart comparison-chart"><canvas id="compare-chart" role="img" aria-label="Comparison of two selected places"></canvas></div>
@@ -216,9 +231,13 @@
       <section class="explore-block" aria-labelledby="sales-title">
         <h3 id="sales-title">Matching sales</h3>
         <div class="sales-sort-mobile">
-          <label>Sort by <select id="mobile-sort"></select></label>
-          <button type="button" id="mobile-direction">Descending ↓</button>
+          <label>Sort by <select id="mobile-sort" disabled></select></label>
+          <button type="button" id="mobile-direction" disabled>
+            <span id="mobile-direction-label">Descending</span>
+            <svg class="control-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="./assets/icons.svg#descending"></use></svg>
+          </button>
         </div>
+        <p id="sales-sort-status" class="visually-hidden" role="status"></p>
         <div class="sales-pagination" aria-label="Results pages">
           <button id="previous-sales" type="button" disabled>Previous</button>
           <p id="sales-page" role="status"></p>
@@ -287,5 +306,8 @@
     <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
     <a href="./docs/data_description_sheet.md">Dataset documentation</a>
   </footer>
+  <a id="back-to-top" href="#top" title="Back to top" aria-label="Back to top" hidden>
+    <svg class="control-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="./assets/icons.svg#ascending"></use></svg>
+  </a>
 </body>
 </html>

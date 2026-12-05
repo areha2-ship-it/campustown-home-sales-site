@@ -18,22 +18,6 @@
 
 [hidden] { display: none !important; }
 
-button {
-  color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--control);
-  border-radius: .35rem;
-  font: inherit;
-  font-weight: 650;
-  padding: .45rem .7rem;
-  min-height: 2.5rem;
-  cursor: pointer;
-}
-button:hover { background: var(--wash); }
-button:disabled { cursor: default; opacity: .58; }
-.primary { background: #08736c; color: white; border-color: #08736c; }
-.primary:hover { background: #05625c; }
-
 #explore-filters { display: grid; gap: 1rem; }
 .filter-grid, .key-numbers, .explore-overview { display: grid; gap: .85rem; }
 .filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -43,10 +27,6 @@ button:disabled { cursor: default; opacity: .58; }
 #explore-distance-slider { margin: 1rem 1.1rem; }
 #explore-distance-slider.noUi-target { height: 12px; background: var(--paper); border-color: var(--control); box-shadow: none; }
 #explore-distance-slider .noUi-connect { background: var(--teal); }
-#explore-distance-slider .noUi-handle {
-  width: 26px; height: 26px; right: -13px; top: -8px;
-  background: var(--surface); border: 2px solid var(--teal); border-radius: 50%; box-shadow: none;
-}
 .noUi-handle::before, .noUi-handle::after { display: none; }
 .distance-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .explore-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
@@ -69,17 +49,6 @@ button:disabled { cursor: default; opacity: .58; }
   isolation: isolate;
 }
 #explore-map .us-state { fill: var(--map-land); stroke: var(--map-border); }
-#explore-map .city-pin {
-  background: var(--map-marker);
-  border: 2px solid var(--map-ring);
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--map-active);
-}
-#explore-map .city-pin-selected {
-  background: var(--map-active);
-  outline: 2px solid var(--map-marker);
-  outline-offset: 1px;
-}
 #explore-map .leaflet-tooltip,
 #explore-map .leaflet-control-zoom a,
 #explore-map .leaflet-control-attribution {

@@ -18,7 +18,7 @@ The Q3 slope chart labels both ranks for each city. Q7 and Q8 label missing resu
 
 ## Data and methods
 
-The page loads the original CSV in the browser with Papa Parse and renders charts with Chart.js. The GitHub Pages workflow publishes the repository root with no build step. The static Part 1 chart and its generator have been superseded by the browser calculations.
+The original [College-town home sales CSV](data/college_town_home_sales.csv) contains 35,442 records across 18 cities and 11 campus areas. The page loads it in the browser with Papa Parse and renders charts with Chart.js. The GitHub Pages workflow publishes the repository root with no build step.
 
 - Cities are grouped by city and state. Campus areas use the dataset's `university` column. Each sale is keyed by `listing_id`.
 - Valid prices run from $10,000 through $5,000,000, inclusive. Q2 and the first Q3 ranking use all recorded prices. Q9 counts all sales with a closing date.
@@ -30,7 +30,7 @@ The page loads the original CSV in the browser with Papa Parse and renders chart
 ## Explore
 
 - Use the campus, city, sale year, bedroom, price, distance, and home-feature filters to update the statistics, closing-year chart, and sales table. The table shows 20 sales per page and offers sorting controls on desktop and mobile.
-- Select a city on the Leaflet map to update the city filter. If the selected city falls outside the current campus area, the campus filter returns to All campus areas. The map uses U.S. Census Bureau state boundaries from US Atlas.
+- Select a city on the Leaflet map to update the city filter. If the selected city falls outside the current campus area, the campus filter returns to All campus areas. Use the zoom controls to separate nearby markers or return to the full map. The map uses U.S. Census Bureau state boundaries from US Atlas.
 - Compare two cities or campus areas using the same year, bedroom, price, distance, and home-feature filters. Each comparison selector sets its own geography.
 - Copy Link shares the current Explore filters, comparison selections, and Q7–Q10 settings. Reset Filters restores the Explore defaults. The light/dark theme is saved in the browser.
 
@@ -38,6 +38,10 @@ The page loads the original CSV in the browser with Papa Parse and renders chart
 
 - **Data Quality** uses Athens, Georgia to show how the sale price scope changes the mean, the gap between mean and median, and the city's rank. The comparison table and chart are calculated from the same CSV as Q1–Q3.
 - **Working with a Coding Agent** describes the project workflow and compares it with doing the analysis in Jupyter using pandas or SQL.
+
+## How the site was built
+
+The Part 1 site was expanded using ChatGPT Codex Cloud. The author reviewed implementation plans, checked analytical examples, and reviewed separate pull requests. The [agent log](AGENT_LOG.md) documents the prompts, changes, and checks across the implementation and design rounds.
 
 ## Calculation validation
 

@@ -1,3 +1,5 @@
+import { setIcon } from "./control-icons.js";
+
 const lightChartColors = {
   "#087b73": "#55cbbb",
   "#142c42": "#a8bfd4",
@@ -66,7 +68,8 @@ function setChartAppearance(chart) {
 function setTheme(dark) {
   root.dataset.theme = dark ? "dark" : "light";
   const button = document.getElementById("theme-toggle");
-  button.textContent = dark ? "Light mode" : "Dark mode";
+  setIcon(button.querySelector("svg"), dark ? "sun" : "moon");
+  button.title = dark ? "Switch to light mode" : "Switch to dark mode";
   button.setAttribute("aria-pressed", String(dark));
   if (globalThis.Chart) {
     Chart.defaults.color = chartInk();

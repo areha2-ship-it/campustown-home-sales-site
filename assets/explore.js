@@ -2,9 +2,11 @@ import { createCityMap } from "./explore-map.js";
 import { exploreCriteria, exploreStats, featureKeys, filterExplore, prepareExplore, sortSales } from "./explore-data.js";
 import { readQuery, writeQuery } from "./query-settings.js";
 import { axisTitle, chartColors, compactDollar, wrapChartLabel } from "./chart-presentation.js";
+import { controlIcon, setIcon } from "./control-icons.js";
 
 const byId = id => document.getElementById(id);
 const countFormat = new Intl.NumberFormat("en-US");
+const placeList = new Intl.ListFormat("en-US");
 const moneyFormat = new Intl.NumberFormat("en-US", {
   style: "currency", currency: "USD", maximumFractionDigits: 2,
 });
@@ -63,6 +65,7 @@ function createSalesTable() {
   const indicators = new Map();
   const mobileSort = byId("mobile-sort");
   const mobileDirection = byId("mobile-direction");
+  const mobileDirectionIcon = mobileDirection.querySelector("svg");
   const previous = byId("previous-sales");
   const next = byId("next-sales");
   const initialKey = "saleDate";
@@ -73,15 +76,17 @@ function createSalesTable() {
   let sorted = [];
 
   appendOptions(mobileSort, Object.entries(columns).map(([name, column]) => [column.label, name]));
+  mobileSort.disabled = false;
+  mobileDirection.disabled = false;
   for (const [name, { label }] of Object.entries(columns)) {
     const th = document.createElement("th");
     th.scope = "col";
     th.setAttribute("role", "columnheader");
     const button = document.createElement("button");
     button.type = "button";
-    const icon = document.createElement("span");
-    icon.setAttribute("aria-hidden", "true");
-    button.append(label, " ", icon);
+    const icon = controlIcon("sort");
+    button.setAttribute("aria-label", `Sort by ${label}`);
+    button.append(label, icon);
     button.addEventListener("click", () => setSort(name, key === name ? -direction : 1));
     indicators.set(name, { th, icon });
     th.append(button);
@@ -119,17 +124,21 @@ function createSalesTable() {
     key = nextKey;
     direction = nextDirection;
     page = 0;
+    const directionName = direction === 1 ? "ascending" : "descending";
     for (const [name, { th, icon }] of indicators) {
       if (name === key) {
-        th.setAttribute("aria-sort", direction === 1 ? "ascending" : "descending");
-        icon.textContent = direction === 1 ? "↑" : "↓";
+        th.setAttribute("aria-sort", directionName);
+        setIcon(icon, directionName);
       } else {
         th.removeAttribute("aria-sort");
-        icon.textContent = "↕";
+        setIcon(icon, "sort");
       }
     }
     mobileSort.value = key;
-    mobileDirection.textContent = direction === 1 ? "Ascending ↑" : "Descending ↓";
+    byId("mobile-direction-label").textContent = direction === 1 ? "Ascending" : "Descending";
+    setIcon(mobileDirectionIcon, directionName);
+    const announcement = `Sorted by ${columns[key].label}, ${directionName}.`;
+    if (byId("sales-sort-status").textContent !== announcement) byId("sales-sort-status").textContent = announcement;
     sorted = sortSales(rows, key, direction);
     showPage();
   }
@@ -178,6 +187,10 @@ function updateYearChart(chart, rows, years) {
 function updateComparison(chart, rows, places, settings) {
   const selected = [places.get(settings.left), places.get(settings.right)];
   const stats = selected.map(place => exploreStats(rows.filter(row => row[place.key] === place.name)));
+  const emptyPlaces = [...new Set(selected.filter((_, index) => !stats[index].count).map(place => place.name))];
+  byId("compare-feedback").textContent = emptyPlaces.length
+    ? `No matching sales in ${placeList.format(emptyPlaces)}. Try widening the shared filters or choosing another place.`
+    : "";
   byId("compare-name-left").textContent = selected[0].name;
   byId("compare-name-right").textContent = selected[1].name;
   const table = byId("compare-table").tBodies[0];
@@ -336,7 +349,11 @@ export function setupExplore(sales, model) {
           byId(`explore-stat-${key}`).textContent = display(stats[key], format);
         }
         byId("explore-feedback").textContent = criteria.error ||
-          (matching.length ? "" : "No sales match these Explore filters. Try widening the ranges or resetting filters.");
+          (matching.length ? "" : "No sales match these Explore filters. Try widening the price or distance range, choosing Any for home features, or selecting Reset Filters.");
+        const invalidPrice = !Number.isFinite(criteria.min) || !Number.isFinite(criteria.max) ||
+          criteria.min > criteria.max;
+        for (const key of ["minPrice", "maxPrice"]) controls[key].setAttribute("aria-invalid", String(invalidPrice));
+        for (const key of ["minDistance", "maxDistance"]) controls[key].setAttribute("aria-invalid", String(!criteria.validDistance));
         updateYearChart(yearChart, matching, model.years);
         showTable(matching, resetTable);
         selectOnMap(values.city, resetTable);
