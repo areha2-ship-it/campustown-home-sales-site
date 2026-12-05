@@ -49,6 +49,8 @@ const charts = new Map();
 
 function setupNavigation() {
   const masthead = byId("masthead");
+  const hero = byId("top");
+  const backToTop = byId("back-to-top");
   const links = [...masthead.querySelectorAll(".primary-nav a")].map(link => ({
     link, section: byId(link.hash.slice(1)),
   }));
@@ -56,6 +58,7 @@ function setupNavigation() {
   function updateCurrentSection() {
     frame = 0;
     const marker = masthead.getBoundingClientRect().bottom + 24;
+    backToTop.hidden = hero.getBoundingClientRect().bottom > marker;
     const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
     const current = atEnd ? links.at(-1) : links.findLast(({ section }) => section.getBoundingClientRect().top <= marker);
     for (const item of links) {
@@ -74,6 +77,9 @@ function setupNavigation() {
   new ResizeObserver(measure).observe(masthead);
   window.addEventListener("scroll", scheduleUpdate, { passive: true });
   window.addEventListener("hashchange", scheduleUpdate);
+  backToTop.addEventListener("click", () => {
+    requestAnimationFrame(() => masthead.querySelector(".wordmark").focus({ preventScroll: true }));
+  });
 }
 
 function renderLandingSummary(sales, model) {
@@ -95,20 +101,33 @@ function element(tag, text, className) {
 function makeTable(headings, rows, highlights = new Set()) {
   const wrapper = element("div", undefined, "table-wrap");
   const table = element("table");
-  const header = table.createTHead().insertRow();
+  table.setAttribute("role", "table");
+  const head = table.createTHead();
+  head.setAttribute("role", "rowgroup");
+  const header = head.insertRow();
+  header.setAttribute("role", "row");
   for (const heading of headings) {
     const cell = element("th", heading);
     cell.scope = "col";
+    cell.setAttribute("role", "columnheader");
     header.append(cell);
   }
   const body = table.createTBody();
+  body.setAttribute("role", "rowgroup");
   for (const [label, ...values] of rows) {
     const row = body.insertRow();
+    row.setAttribute("role", "row");
     if (highlights.has(label)) row.className = "highlight";
     const caption = element("th", label);
     caption.scope = "row";
+    caption.setAttribute("role", "rowheader");
     row.append(caption);
-    for (const value of values) row.insertCell().textContent = value;
+    values.forEach((value, index) => {
+      const cell = row.insertCell();
+      cell.setAttribute("role", "cell");
+      cell.dataset.label = headings[index + 1];
+      cell.textContent = value;
+    });
   }
   wrapper.append(table);
   return wrapper;
@@ -236,8 +255,8 @@ function priceExtremes(model, winners) {
     const low = outliers.filter(row => row.price < minPrice);
     extra.append(element("h3", `Recorded price extremes in ${winner.name}`));
     extra.append(element("p", [
-      `The recorded prices include ${salesCount(high.length)} above ${money(maxPrice)} and ${salesCount(low.length)} below ${money(minPrice)}.`,
-      high.length ? `The highest is ${money(high[0].price)}.` : "",
+      high.length ? `The mean is driven upward by ${salesCount(high.length)} above ${money(maxPrice)}, including the ${money(high[0].price)} maximum${low.length ? `, while ${salesCount(low.length)} below ${money(minPrice)} pull it down` : ""}.`
+        : `The recorded prices include ${salesCount(low.length)} below ${money(minPrice)}.`,
       winner.filteredGap === null ? "" :
         `Within the valid range, the mean is ${money(winner.filteredMean)} and the gap is ${summaryPercent(winner.filteredGap)}.`,
     ].filter(Boolean).join(" ")));
@@ -546,13 +565,18 @@ function setupFilters(model) {
     renderCityFilter("q7", model.byBedrooms(beds), "median", money, "Median sale price",
       winners => `Lowest median for ${beds}-bedroom homes — ${list.format(winners.map(row =>
         `${row.name} (${money(row.median)} across ${salesCount(row.count)})`))}.`,
-      `No valid sales have exactly ${beds} bedrooms.`);
+      `No valid sales have exactly ${beds} bedrooms. Choose another bedroom count to compare cities.`);
   });
 
   onInputs(["minimum", "maximum"], () => {
     const minimum = byId("minimum").valueAsNumber;
     const maximum = byId("maximum").valueAsNumber;
-    if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum > maximum) {
+    const reversed = minimum > maximum;
+    const invalidMin = !Number.isFinite(minimum) || reversed;
+    const invalidMax = !Number.isFinite(maximum) || reversed;
+    byId("minimum").setAttribute("aria-invalid", String(invalidMin));
+    byId("maximum").setAttribute("aria-invalid", String(invalidMax));
+    if (invalidMin || invalidMax) {
       render("q8", "Enter both prices, with the minimum less than or equal to the maximum.");
       return;
     }
@@ -562,7 +586,7 @@ function setupFilters(model) {
     renderCityFilter("q8", model.byPriceRange(minimum, maximum), "median", days, "Median days on market",
       winners => `Shortest median ${priceRange} — ${list.format(winners.map(row =>
         `${row.name} (${days(row.median)} across ${salesCount(row.count)})`))}.`,
-      "No sales in this price range meet the valid-price and date requirements.");
+      "No sales in this price range meet the valid-price and date requirements. Widen the range to include more sales between $10,000 and $5,000,000.");
   });
 
   onInputs(["city", "year"], () => {
@@ -573,7 +597,7 @@ function setupFilters(model) {
     const peaks = total ? extreme(rows, "count") : [];
     const peakNames = nameSet(peaks);
     render("q9", total ? `${city} recorded ${salesCount(total)} in ${year}. Peak ${peaks.length === 1 ? "month" : "months"} — ${names(peaks)} (${salesCount(peaks[0].count)}${peaks.length > 1 ? " each" : ""}).`
-      : `${city} recorded zero sales with a closing date in ${year}.`, monthlyChart(rows, peakNames),
+      : `${city} recorded zero sales with a closing date in ${year}. Select a different city or year.`, monthlyChart(rows, peakNames),
     makeTable(["Month", "Sales"], rows.map(row => [row.name, whole.format(row.count)]), peakNames));
   });
 
@@ -581,7 +605,9 @@ function setupFilters(model) {
     const campus = byId("campus").value;
     const budget = byId("budget").valueAsNumber;
     const beds = Number(byId("minimumBedrooms").value);
-    if (!Number.isFinite(budget)) {
+    const invalidBudget = !Number.isFinite(budget);
+    byId("budget").setAttribute("aria-invalid", String(invalidBudget));
+    if (invalidBudget) {
       render("q10", "Enter a maximum budget to see qualifying sales.");
       return;
     }
@@ -589,9 +615,9 @@ function setupFilters(model) {
     const budgetLabel = inputMoney(budget);
     let answer;
     if (!result.count) {
-      answer = `No qualifying sales near ${campus} for a budget of ${budgetLabel} and at least ${beds} bedrooms.`;
+      answer = `No qualifying sales near ${campus} for a budget of ${budgetLabel} and at least ${beds} bedrooms. Try raising the budget, choosing fewer bedrooms, or selecting another campus area.`;
     } else if (!result.measured) {
-      answer = `${salesCount(result.count)} qualify. Distance is missing for all of them.`;
+      answer = `${salesCount(result.count)} qualify. Distance is missing for all of them. Try a wider search to find sales with a recorded distance.`;
     } else {
       const measured = result.measured === result.count ? "" : ` ${salesCount(result.measured)} have a recorded distance.`;
       answer = `${campus} — median distance of ${miles(result.median)}. ${salesCount(result.count)} qualify at or below ${budgetLabel} with at least ${beds} bedrooms.${measured}`;
@@ -614,6 +640,7 @@ function setupFilters(model) {
 
 async function load() {
   const status = byId("load-status");
+  const feedback = byId("load-feedback");
   let sales, model;
   try {
     if (!globalThis.Papa || !globalThis.Chart) throw new Error("The chart or CSV library failed to load.");
@@ -628,9 +655,17 @@ async function load() {
     renderLandingSummary(sales, model);
     renderFixed(model);
     setupFilters(model);
+    feedback.dataset.state = "ready";
     status.textContent = `Unless a question specifies otherwise, analyses include sale prices from ${money(minPrice)} to ${money(maxPrice)}, inclusive.`;
   } catch (error) {
-    status.textContent = "The sales dashboard could not load. Refresh the page to try again.";
+    feedback.dataset.state = "error";
+    status.textContent = "The dashboard could not load its sales data. Check your connection and retry. Your selected settings stay in the link.";
+    byId("retry-data").hidden = false;
+    for (const id of ["explore-feedback", "athens-status"]) {
+      const retryLink = element("a", "Go to Analysis to retry.");
+      retryLink.href = "#analysis";
+      byId(id).replaceChildren("Sales data is unavailable. ", retryLink);
+    }
     console.error(error);
     return;
   }
@@ -652,4 +687,5 @@ async function load() {
 
 setupTheme();
 setupNavigation();
+byId("retry-data").addEventListener("click", () => window.location.reload());
 load();

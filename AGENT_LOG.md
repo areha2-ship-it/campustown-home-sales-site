@@ -572,3 +572,113 @@ Do not merge into main yet.
 
 - **Agent produced:** Standardized chart titles, axes, Inter typography, legends, tooltips, gridlines, and theme styling. Added compact currency axes, Q3 endpoint labels, explicit missing and zero labels, actual place names in Explore, tie markers, and a reference line at the calculated Q10 median. Updated the README and captured before-and-after comparisons of Q3 and Q10.
 - **Checked or changed:** An early screenshot showed Chart.js still rotating the narrow histogram’s bins despite the shared defaults. The agent set tick rotation after the merged scale options and checked the remaining labels for overlap and clipping. Chromium verified all 13 charts and tooltips in both themes at 320, 390, 768, 1024, and 1440 px. Checks covered the 2.9- and 1.85-mile reference lines, zero versus missing days, full place names, and ties. The prior Analysis, Explore, Insights, and navigation tests passed. Both Python validator outputs matched Round 4, and the two reflection texts matched merged main exactly.
+
+## 2026-12-04: Design round 3 — controls, accessibility, and final audit
+
+- **Asked:**
+
+```text
+Begin Round 6, the third and final required design improvement round for the BDI 475 final project.
+
+
+
+Start from the latest main branch after PR #7 has been merged.
+
+
+
+Focus on interactive controls, accessibility, usability, and finishing touches. Preserve the current visual identity, charts, calculations, Insights reflections, and all existing functionality.
+
+
+
+**Implement the following improvements:**
+
+1. Refine buttons, dropdown menus, numerical inputs, range sliders, and filter controls so they consistently match the website's visual identity.
+2. Add clear hover, active, disabled, and keyboard focus states to all interactive controls.
+3. Ensure sortable table headers use proper SVG icons rather than text arrow characters, with clear ascending, descending, and unsorted states.
+4. Improve the appearance of the light/dark mode toggle using appropriate sun and moon icons.
+5. Add a polished loading indicator while the dataset loads, along with a helpful error message if loading fails.
+6. Improve empty-result messages throughout Explore and Q7–Q10. Provide helpful guidance when no sales match the selected conditions.
+7. Improve the interactive map's marker selection feedback and ensure that nearby city markers remain individually accessible through zooming.
+8. Improve mobile filter layouts, touch targets, keyboard navigation, accessibility labels, and text contrast.
+9. Add a subtle back-to-top control for easier navigation through the long website.
+10. Ensure the browser tab has an appropriate page title and a simple custom favicon consistent with Campus Housing Analytics.
+11. Review the entire website for inconsistent wording, capitalization, formatting, leftover placeholders, broken links, and unnecessary visual clutter.
+12. Confirm the README contains an accurate project description, live website link, dataset information, and coding agent information.
+
+**Final testing requirements:**
+
+- Test every required interactive feature.
+- Test both light and dark modes.
+- Test at 320, 390, 768, 1024, and 1440-pixel viewport widths.
+- Test keyboard navigation and accessibility.
+- Verify loading, error, and empty-result states.
+- Rerun the independent Python validator.
+- Confirm Q1–Q6 remain independent of visitor filters.
+- Confirm Q7–Q10 correctly recalculate written answers and charts.
+- Verify that copied URLs restore the selected settings.
+- Check for browser console errors and broken resources.
+
+Capture before-and-after screenshots of representative improvements.
+
+
+
+Update README.md and AGENT_LOG.md truthfully.
+
+
+
+Create a separate descriptive commit and pull request documenting this third design improvement round.
+
+
+
+Read AGENTS.md, present your proposed implementation plan, and request approval before making changes. Do not merge directly into main.
+```
+
+```text
+I approve the Round 6 plan. Proceed with the third and final design improvement round.
+
+
+
+Prioritize professional finishing touches, accessibility, responsive controls, and usability.
+
+
+
+Make sure every requirement in the original BDI 475 grading rubric is satisfied, especially proper SVG sorting icons, keyboard focus states, loading and empty-result messages, consistent formatting, and responsive layouts.
+
+
+
+Preserve all existing calculations, charts, interactive features, Insights reflections, datasets, and deployment configuration.
+
+
+
+After implementation:
+
+- Rerun all numerical validation and browser regression tests.
+- Conduct a complete audit against the original 140-point grading rubric.
+- Report any remaining issues or incomplete requirements.
+- Include representative before-and-after screenshots.
+- Update README.md and AGENT_LOG.md truthfully.
+- Create a separate descriptive commit and pull request documenting the third design improvement round.
+
+Do not merge into main yet.
+```
+
+The author supplied the 140-point rubric and added these instructions.
+
+```text
+## Instructions for Round 6
+
+You have my approval to proceed with the previously proposed Round 6 implementation plan.
+
+Use the rubric above to conduct a complete requirement-by-requirement audit after implementation.
+
+For every criterion, report whether it passes, partially passes, fails, or requires manual verification. Provide supporting evidence from the code, numerical validation, browser testing, or commit history.
+
+Fix any technical deficiencies discovered during the audit. Do not invent test results or assume that unverified requirements pass.
+
+Distinguish website requirements from submission requirements that I must complete myself.
+
+Create a separate pull request for the third design improvement round. Do not merge directly into main.
+```
+
+- **Agent produced:** Refined the form and keyboard states, added SVG sort and theme icons, and added loading, retry, no-match guidance, Back to top, and a favicon. The map gained clearer selection feedback and zoom controls. Added before-and-after screenshots, a [criterion-by-criterion audit](docs/final-rubric-audit.md), and README credits.
+- **Checked or changed:** The first accessibility and layout passes found that narrow analysis tables needed a stacked layout and that zooming straight to Champaign could push Urbana off-screen. The agent fixed both and kept nearby pins clear of the map toolbar in the zoomed view. The national map still has overlapping pin targets flagged by axe. The agent checked zoom and the City filter as alternatives. Chromium checked keyboard and touch controls, all viewport widths, both themes, URL restoration, all charts, a delayed load and forced 503 retry, and no-match branches. Default and alternate Python validation matched Round 5. The audit distinguishes tested website requirements from the signed-out production check and Canvas submission items that need manual verification.
